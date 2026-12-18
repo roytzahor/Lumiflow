@@ -43,3 +43,10 @@ jobs:
       - run: yarn test:unit
       - run: yarn build
       - run: CYPRESS_PROD_BUILD=1 yarn start-server-and-test "yarn start" http://localhost:3000/auth/signup "yarn test:e2e"
+      - name: Upload Cypress screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots
+          if-no-files-found: ignore
