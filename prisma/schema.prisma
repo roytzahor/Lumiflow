@@ -64,6 +64,8 @@ model User {
   paidTransactions Transaction[]   @relation("TransactionPaidByUser")
   attributedTransactions Transaction[] @relation("TransactionAttributedToUser")
   paidRecurringTransactions RecurringTransaction[] @relation("RecurringPaidByUser")
+  settlementsPaid     Settlement[] @relation("SettlementFrom")
+  settlementsReceived Settlement[] @relation("SettlementTo")
   savingsLabels       SavingsLabel[]
   savingsAllocations SavingsAllocation[]
 }
@@ -86,6 +88,7 @@ model Account {
   contributionPlans     AccountContributionPlan[]
   incomeEntries         IncomeEntry[]
   savingsAllocations    SavingsAllocation[]
+  settlements           Settlement[]
 }
 
 model AccountMember {
@@ -250,4 +253,21 @@ model SavingsAllocation {
   @@index([accountId, date])
   @@index([userId])
   @@index([userId, accountId, date])
+}
+
+/// "We settled": money one member paid another to even out a shared account. Not an expense.
+model Settlement {
+  id          String   @id @default(uuid())
+  accountId   String
+  fromUserId  String
+  toUserId    String
+  amount      Float
+  date        DateTime @default(now())
+  createdById String
+  createdAt   DateTime @default(now())
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  fromUser    User     @relation("SettlementFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser      User     @relation("SettlementTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, date])
 }

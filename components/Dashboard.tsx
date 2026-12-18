@@ -46,7 +46,11 @@ import type {
     SavingsLabel,
     BudgetAlert,
     DailyNudge,
+    CoupleBalance,
 } from "@/lib/types";
+import { computeMonthSummary } from "@/lib/month-summary";
+import ThisMonthCard from "@/components/home/ThisMonthCard";
+import BetweenUsCard from "@/components/home/BetweenUsCard";
 import { parseScopeAccountId } from "@/lib/scope-account";
 import { buildScopeSegments } from "@/lib/scope-segments";
 import SegmentedControl from "@/components/ui/SegmentedControl";
@@ -83,6 +87,7 @@ interface DashboardProps {
     prevMonthTotal?: number;
     dailyAlert?: BudgetAlert | null;
     dailyNudge?: DailyNudge | null;
+    coupleBalances?: CoupleBalance[];
 }
 
 function getGreeting(now: Date): string {
@@ -229,6 +234,7 @@ export default function Dashboard({
     prevMonthTotal = 0,
     dailyAlert = null,
     dailyNudge = null,
+    coupleBalances = [],
 }: DashboardProps) {
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [incomeSheetOpen, setIncomeSheetOpen] = useState(false);
@@ -301,6 +307,9 @@ export default function Dashboard({
 
     const { scrollY } = useScroll();
     const reduceMotion = useReducedMotion();
+
+    const monthSummary = useMemo(() => computeMonthSummary(initialTransactions), [initialTransactions]);
+    const hasSharedAccount = useMemo(() => accounts.some((a) => a.type === "SHARED"), [accounts]);
 
     const scopedTransactions = useMemo(() => {
         if (scopeAccountId === "all" || scopeAccountId === "my-money") return initialTransactions;
@@ -613,6 +622,12 @@ export default function Dashboard({
 
                 <div className={`min-w-0 lg:col-span-2 lg:mb-0 ${scopeSelectorVisible ? "mb-4" : "mb-8"}`} data-testid="dashboard-month-selector">
                     <MonthSelector basePath="/" />
+                </div>
+
+                {/* Couple-first headline: what went out, and who owes whom */}
+                <div className={`mb-4 grid gap-4 lg:col-span-2 lg:mb-0 ${coupleBalances.length > 0 ? "lg:grid-cols-2" : ""}`}>
+                    <ThisMonthCard summary={monthSummary} hasSharedAccount={hasSharedAccount} />
+                    <BetweenUsCard balances={coupleBalances} />
                 </div>
 
                 {scopeSelectorVisible && (

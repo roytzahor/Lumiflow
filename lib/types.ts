@@ -159,3 +159,20 @@ export type SavingsAllocationListItem = {
   accountId: string;
   account: TransactionAccountPreview;
 };
+
+/** "Between us" balance of one shared account (see lib/settle-up.ts). */
+export type CoupleBalanceMember = { userId: string; name: string; isMe: boolean; net: number };
+export type CoupleBalanceTransfer = {
+  fromUserId: string;
+  fromName: string;
+  toUserId: string;
+  toName: string;
+  amount: number;
+};
+export type CoupleBalance = {
+  accountId: string;
+  accountName: string;
+  members: CoupleBalanceMember[];
+  transfers: CoupleBalanceTransfer[];
+  lastSettledAt: string | null;
+};
