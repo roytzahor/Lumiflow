@@ -235,7 +235,7 @@ export default function TransactionFeed({
                                                         </div>
                                                         {addedBy ? (
                                                             <p className="text-[10px] text-ios-subtle dark:text-ios-dark-subtle mt-1 leading-snug">
-                                                                נוסף על ידי {addedBy}
+                                                                שילם/ה: {addedBy}
                                                             </p>
                                                         ) : null}
                                                     </div>

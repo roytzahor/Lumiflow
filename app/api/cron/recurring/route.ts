@@ -59,6 +59,8 @@ export async function GET(request: NextRequest) {
                             accountId: rt.accountId,
                             date: rt.nextRun,
                             recurringTransactionId: rt.id,
+                            paidByUserId: rt.paidByUserId,
+                            attributedToUserId: rt.paidByUserId,
                         },
                     });
 

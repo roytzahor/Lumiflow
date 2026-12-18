@@ -29,7 +29,13 @@ export type {
 export type TransactionAccountPreview = Pick<Account, "id" | "name" | "type">;
 
 /** Lightweight account row for dashboard / history / quick-add pickers */
-export type AccountSummary = Pick<Account, "id" | "name" | "type" | "income">;
+/** A member who can be picked as "who paid" for an expense in an account. */
+export type AccountPayer = { userId: string; name: string; isMe: boolean };
+
+export type AccountSummary = Pick<Account, "id" | "name" | "type" | "income"> & {
+  /** Members of the account (only loaded by `getAccounts`); used by Quick Add's "who paid". */
+  payers?: AccountPayer[];
+};
 
 /** Transaction with account relation (from findMany with include: { account: true }) */
 export type TransactionWithAccount = Transaction & { account: Account };
@@ -152,4 +158,21 @@ export type SavingsAllocationListItem = {
   date: Date;
   accountId: string;
   account: TransactionAccountPreview;
+};
+
+/** "Between us" balance of one shared account (see lib/settle-up.ts). */
+export type CoupleBalanceMember = { userId: string; name: string; isMe: boolean; net: number };
+export type CoupleBalanceTransfer = {
+  fromUserId: string;
+  fromName: string;
+  toUserId: string;
+  toName: string;
+  amount: number;
+};
+export type CoupleBalance = {
+  accountId: string;
+  accountName: string;
+  members: CoupleBalanceMember[];
+  transfers: CoupleBalanceTransfer[];
+  lastSettledAt: string | null;
 };

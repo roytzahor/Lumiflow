@@ -37,6 +37,18 @@ export async function addTransaction(formData: FormData) {
     }
     if (!accountIds.includes(accountId)) return { success: false, error: 'Forbidden' };
 
+    // "Who paid" (shared accounts): must be a member of the same account; defaults to the caller.
+    const requestedPayerId = String(formData.get('paidByUserId') ?? '').trim();
+    let payerId = userId;
+    if (requestedPayerId && requestedPayerId !== userId) {
+      const payerMembership = await prisma.accountMember.findUnique({
+        where: { userId_accountId: { userId: requestedPayerId, accountId } },
+        select: { id: true },
+      });
+      if (!payerMembership) return { success: false, error: 'Payer is not a member of this account' };
+      payerId = requestedPayerId;
+    }
+
     if (useInstallments) {
       const groupId = randomUUID();
       const parts = splitInstallmentAmounts(amount, installmentCount);
@@ -47,8 +59,8 @@ export async function addTransaction(formData: FormData) {
           date: addCalendarMonthsUtc(date, index),
           accountId,
           category,
-          paidByUserId: userId,
-          attributedToUserId: userId,
+          paidByUserId: payerId,
+          attributedToUserId: payerId,
           installmentGroupId: groupId,
           installmentNumber: index + 1,
           installmentTotal: installmentCount,
@@ -81,6 +93,7 @@ export async function addTransaction(formData: FormData) {
           dayOfMonth,
           monthPolicy,
           active: true,
+          paidByUserId: payerId,
         },
       });
       recurringTransactionId = recurring.id;
@@ -93,8 +106,8 @@ export async function addTransaction(formData: FormData) {
         date,
         accountId,
         category,
-        paidByUserId: userId,
-        attributedToUserId: userId,
+        paidByUserId: payerId,
+        attributedToUserId: payerId,
         recurringTransactionId,
       },
     });
@@ -104,6 +117,7 @@ export async function addTransaction(formData: FormData) {
       category,
       isRecurring,
       hasDescription: Boolean(description),
+      paidByPartner: payerId !== userId,
     });
     refreshAllViews(userId);
     return { success: true, transaction };
@@ -197,6 +211,7 @@ export async function getTransactions(
               monthPolicy: true,
               active: true,
               lastRun: true,
+              paidByUserId: true,
               account: {
                 select: {
                   id: true,

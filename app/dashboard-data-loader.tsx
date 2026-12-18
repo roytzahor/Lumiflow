@@ -43,6 +43,7 @@ export default async function DashboardDataLoader({
             allAccountContributionRatios,
             dailyAlert,
             dailyNudge,
+            coupleBalances,
         } = await loadDashboardPageData(year, month);
 
         return (
@@ -69,6 +70,7 @@ export default async function DashboardDataLoader({
                 prevMonthTotal={prevMonthTotal}
                 dailyAlert={dailyAlert}
                 dailyNudge={dailyNudge}
+                coupleBalances={coupleBalances}
             />
         );
     } catch (error) {

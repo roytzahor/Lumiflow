@@ -11,6 +11,7 @@ import { getMonthlyIncomeEntries } from '@/app/actions/income';
 import { getSavingsAllocations, getSavingsLabels } from '@/app/actions/savings';
 import { getTransactions } from '@/app/actions/transactions';
 import { fetchActiveRecurringForAccounts } from '@/lib/server/recurring-query';
+import { loadCoupleBalances } from '@/lib/server/couple-balance';
 import { ensureUserBootstrap, getUserAccountIds, requireUserId } from '@/lib/server-user';
 import { buildRetentionSignals } from '@/lib/retention-signals';
 import type { BudgetAlert, DailyNudge } from '@/lib/types';
@@ -38,6 +39,7 @@ export async function loadDashboardPageData(year: number, month: number) {
     budgetSettings,
     prevTransactions,
     allAccountContributionRatios,
+    coupleBalances,
   ] = await Promise.all([
     getTransactions('All', year, month, { recurringRows }),
     getCategories(),
@@ -51,6 +53,7 @@ export async function loadDashboardPageData(year: number, month: number) {
     getBudgetSettings(),
     getTransactions('All', prevYear, prevMonth),
     getAllAccountContributionRatios(),
+    loadCoupleBalances(userId).catch(() => []),
   ]);
 
   // No recurringRows passed → no projected items; sum all returned amounts directly.
@@ -91,5 +94,6 @@ export async function loadDashboardPageData(year: number, month: number) {
     allAccountContributionRatios,
     dailyAlert,
     dailyNudge,
+    coupleBalances,
   };
 }

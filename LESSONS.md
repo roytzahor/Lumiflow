@@ -158,3 +158,25 @@ Entry format: `## <date> — <title>` with **Mistake / Root cause / Rule**.
 - **Rule:** Never start a new feature domain while the working tree holds uncommitted work or a
   test suite is red. Land each domain as its own commit with its tests in the same commit.
   Diagnose and log every E2E failure root cause here *before* fixing it.
+
+## 2026-12-18 — Quick Add success banner too short-lived for Cypress after the redesign
+- **Mistake:** The Quick Add redesign (smart line + chips) passed every local check, but CI's
+  `quick-add.cy.ts` failed twice with "`quickadd-save-success` never found". A debug run that
+  logged the DOM every few hundred ms showed the banner *was* rendered right after the save.
+- **Root cause:** The banner auto-removed after 1.5 s. In CI the `click({ force: true })` on
+  submit can return after most of that window has passed (server action + `router.refresh()`
+  on a heavier sheet), so Cypress started looking after the banner was already gone.
+- **Rule:** Never give a transient UI element that a test asserts on a lifetime close to CI
+  command latency. Keep confirmations up ≥4 s (or until the next user input), and prefer
+  asserting on durable state (reset form, saved row) over transient elements.
+- **Update (same day):** 4 s was still not enough. A MutationObserver timeline in CI showed the
+  banner in the DOM from 3.5 s to 7.5 s of the test while `cy.get` (20 s timeout) never matched
+  it; Cypress's queue was evidently busy for that window. Fix: the banner has **no timer** now;
+  it stays until the next amount/smart-line input or the sheet closes. Rule tightened: a
+  confirmation a test asserts on must be state-driven, never time-driven.
+- **Real root cause (found later the same day):** with the timer gone, CI reported the banner
+  as found but "not visible". The redesign made the sheet taller than the CI viewport, the test
+  scrolls to Save, and the banner sits at the top of the sheet's `overflow-y-auto` body, so it
+  was clipped out of view (Cypress counts clipped elements as hidden). Fix: after a save the
+  sheet scrolls back to the top. Rule: when a form grows, check that post-submit feedback is
+  rendered where the user (and the test) is looking, not above the fold.

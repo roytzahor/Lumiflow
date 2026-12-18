@@ -1,2 +1,3 @@
 - 2026-12-18: click after cy.visit is swallowed pre-hydration on /settings too; use a retry-until-dialog helper (see LESSONS.md).
+- 2026-12-18: success UI a test asserts on must be state-driven (no timer); even 4s raced Cypress in CI. Never use 'git checkout -- .' with uncommitted work around.
 - 2026-12-18: tsconfig target is ES5-level: no regex `u` flag/\p{L} and no spreading Map iterators; use explicit ranges and Array.from().

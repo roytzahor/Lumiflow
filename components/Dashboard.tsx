@@ -13,7 +13,7 @@ import {
 } from "@/app/actions/settings";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronLeft, Lock } from "lucide-react";
+import { ChevronDown, ChevronLeft, Lock, Sparkles } from "lucide-react";
 import InfoHint from "@/components/InfoHint";
 
 const QuickAddSheet = dynamic(() => import("./QuickAddSheet"), { ssr: false });
@@ -46,7 +46,11 @@ import type {
     SavingsLabel,
     BudgetAlert,
     DailyNudge,
+    CoupleBalance,
 } from "@/lib/types";
+import { computeMonthSummary } from "@/lib/month-summary";
+import ThisMonthCard from "@/components/home/ThisMonthCard";
+import BetweenUsCard from "@/components/home/BetweenUsCard";
 import { parseScopeAccountId } from "@/lib/scope-account";
 import { buildScopeSegments } from "@/lib/scope-segments";
 import SegmentedControl from "@/components/ui/SegmentedControl";
@@ -84,6 +88,7 @@ interface DashboardProps {
     prevMonthTotal?: number;
     dailyAlert?: BudgetAlert | null;
     dailyNudge?: DailyNudge | null;
+    coupleBalances?: CoupleBalance[];
 }
 
 function getGreeting(now: Date): string {
@@ -230,6 +235,7 @@ export default function Dashboard({
     prevMonthTotal = 0,
     dailyAlert = null,
     dailyNudge = null,
+    coupleBalances = [],
 }: DashboardProps) {
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [incomeSheetOpen, setIncomeSheetOpen] = useState(false);
@@ -302,6 +308,9 @@ export default function Dashboard({
 
     const { scrollY } = useScroll();
     const reduceMotion = useReducedMotion();
+
+    const monthSummary = useMemo(() => computeMonthSummary(initialTransactions), [initialTransactions]);
+    const hasSharedAccount = useMemo(() => accounts.some((a) => a.type === "SHARED"), [accounts]);
 
     const scopedTransactions = useMemo(() => {
         if (scopeAccountId === "all" || scopeAccountId === "my-money") return initialTransactions;
@@ -600,17 +609,34 @@ export default function Dashboard({
 
             <div className="px-5 pt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:px-8 lg:pt-10">
                 {/* Header */}
-                <header className="mb-3 lg:col-span-2 lg:mb-0">
-                    <p className="text-base text-ios-subtle dark:text-ios-dark-subtle mb-1">
-                        {viewerName?.trim() ? `${getGreeting(stableNow)}, ${viewerName.trim()}` : getGreeting(stableNow)}
-                    </p>
-                    <h1 className="text-3xl font-bold text-ios-text dark:text-ios-dark-text tracking-tight">
-                        {monthName}
-                    </h1>
+                <header className="mb-3 lg:col-span-2 lg:mb-0 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="text-base text-ios-subtle dark:text-ios-dark-subtle mb-1">
+                            {viewerName?.trim() ? `${getGreeting(stableNow)}, ${viewerName.trim()}` : getGreeting(stableNow)}
+                        </p>
+                        <h1 className="text-3xl font-bold text-ios-text dark:text-ios-dark-text tracking-tight">
+                            {monthName}
+                        </h1>
+                    </div>
+                    {/* Insights left the mobile tab bar (fixed bills took its slot); keep it one tap away. */}
+                    <Link
+                        href="/insights"
+                        aria-label="תובנות"
+                        data-testid="dashboard-insights-link"
+                        className="lg:hidden shrink-0 mt-1 h-11 w-11 rounded-full bg-ios-card dark:bg-ios-dark-card shadow-card flex items-center justify-center text-ios-purple active:scale-[0.96] transition-transform"
+                    >
+                        <Sparkles className="h-5 w-5" aria-hidden />
+                    </Link>
                 </header>
 
                 <div className={`min-w-0 lg:col-span-2 lg:mb-0 ${scopeSelectorVisible ? "mb-4" : "mb-8"}`} data-testid="dashboard-month-selector">
                     <MonthSelector basePath="/" />
+                </div>
+
+                {/* Couple-first headline: what went out, and who owes whom */}
+                <div className={`mb-4 grid gap-4 lg:col-span-2 lg:mb-0 ${coupleBalances.length > 0 ? "lg:grid-cols-2" : ""}`}>
+                    <ThisMonthCard summary={monthSummary} hasSharedAccount={hasSharedAccount} />
+                    <BetweenUsCard balances={coupleBalances} />
                 </div>
 
                 {scopeSelectorVisible && (
