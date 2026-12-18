@@ -113,6 +113,10 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
     }, [isOpen, onClose]);
 
     useEffect(() => {
+        if (!isOpen) setSavedSummary(null);
+    }, [isOpen]);
+
+    useEffect(() => {
         setAvailableCategories(categories);
     }, [categories]);
 
@@ -245,9 +249,8 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                     onClose();
                 } else {
                     setSavedSummary({ amount: parseFloat(normalizedAmount), category });
-                    // Long enough to read (and for slower devices/CI to observe); typing the next
-                    // amount dismisses it right away.
-                    setTimeout(() => setSavedSummary(null), 4000);
+                    // Stays until the next amount is typed or the sheet closes (no timer, so
+                    // slow devices and CI always see it).
                     setAmount('');
                     setDescription('');
                     setDate(getTodayDateInputValue());
@@ -357,6 +360,7 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
     /** Fill the form from one typed/spoken line (see lib/expense-parser.ts). */
     const applySmartLine = (line: string) => {
         const parsed = parseExpenseUtterance(line, { partnerNames });
+        setSavedSummary(null);
         if (parsed.amount !== undefined) {
             setAmount(String(parsed.amount));
             setAmountError('');

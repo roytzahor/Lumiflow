@@ -37,34 +37,6 @@ describe('Quick Add Flow', () => {
     cy.contains(/₪9[,\u202f]500/, { timeout: 20000 }).should('be.visible');
   });
 
-  // TEMP debug (PR #5): record banner/sheet mount timeline and errors, print after each test.
-  afterEach(() => {
-    cy.window({ log: false }).then((win) => {
-      const w = win as unknown as { __qa?: string[] };
-      cy.get('body', { log: false }).then(($b) => {
-        cy.task('log', `now=${Math.round(win.performance.now())} jqBanner=${$b.find('[data-testid="quickadd-save-success"]').length} qsBanner=${Boolean(win.document.querySelector('[data-testid="quickadd-save-success"]'))} url=${win.location.href} log=${(w.__qa ?? []).join(' | ')}`);
-      });
-    });
-  });
-
-  const installQaObserver = () => {
-    cy.window({ log: false }).then((win) => {
-      const w = win as unknown as { __qa: string[]; __b?: boolean; __s?: boolean };
-      w.__qa = [];
-      const log = (m: string) => w.__qa.push(`${Math.round(win.performance.now())} ${m}`);
-      new win.MutationObserver(() => {
-        const b = Boolean(win.document.querySelector('[data-testid="quickadd-save-success"]'));
-        if (b !== w.__b) { w.__b = b; log(`banner ${b}`); }
-        const s = Boolean(win.document.querySelector('[data-testid="quickadd-sheet-dialog"]'));
-        if (s !== w.__s) { w.__s = s; log(`sheet ${s}`); }
-      }).observe(win.document.body, { childList: true, subtree: true });
-      win.addEventListener('error', (e) => log(`err ${e.message}`));
-      win.addEventListener('unhandledrejection', (e) => log(`rej ${String(e.reason)}`));
-      win.addEventListener('beforeunload', () => log('unload'));
-      log('installed');
-    });
-  };
-
   it('normalises a comma decimal amount and saves it (S7-1/S7-7)', () => {
     const stamp = Date.now();
     signUpThroughWelcome(`quickadd-comma+${stamp}@lumiflow.local`, 'Password123!');
@@ -75,7 +47,6 @@ describe('Quick Add Flow', () => {
     cy.get('[data-testid="quickadd-amount"]').clear().type('12,50').should('have.value', '12.50');
     cy.get('[data-testid="quickadd-description"]').type('קפה');
 
-    installQaObserver();
     cy.get('[data-testid="quickadd-submit"]').scrollIntoView().click({ force: true });
 
     // S7-7: successful save keeps the sheet open, shows a success banner, and resets the form.

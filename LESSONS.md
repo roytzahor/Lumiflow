@@ -159,3 +159,8 @@ Entry format: `## <date> — <title>` with **Mistake / Root cause / Rule**.
 - **Rule:** Never give a transient UI element that a test asserts on a lifetime close to CI
   command latency. Keep confirmations up ≥4 s (or until the next user input), and prefer
   asserting on durable state (reset form, saved row) over transient elements.
+- **Update (same day):** 4 s was still not enough. A MutationObserver timeline in CI showed the
+  banner in the DOM from 3.5 s to 7.5 s of the test while `cy.get` (20 s timeout) never matched
+  it; Cypress's queue was evidently busy for that window. Fix: the banner has **no timer** now;
+  it stays until the next amount/smart-line input or the sheet closes. Rule tightened: a
+  confirmation a test asserts on must be state-driven, never time-driven.
