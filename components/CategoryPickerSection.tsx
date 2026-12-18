@@ -88,13 +88,13 @@ export default function CategoryPickerSection({
             {/* Search existing categories */}
             <div className="flex gap-2 mb-2">
                 <div className="flex-1 relative">
-                    <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-ios-subtle dark:text-ios-dark-subtle" aria-hidden="true" />
+                    <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-ios-subtle dark:text-ios-dark-subtle" aria-hidden="true" />
                     <input
                         type="text"
                         value={categorySearch}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder="חיפוש קטגוריה קיימת"
-                        className="w-full bg-ios-gray-6 dark:bg-ios-dark-fill rounded-xl py-2.5 pe-9 ps-3 text-sm text-ios-text dark:text-ios-dark-text placeholder:text-ios-subtle dark:placeholder:text-ios-dark-subtle focus:outline-none focus:ring-2 focus:ring-ios-blue/30"
+                        className="w-full bg-ios-gray-6 dark:bg-ios-dark-fill rounded-xl py-2.5 ps-9 pe-3 text-sm text-ios-text dark:text-ios-dark-text placeholder:text-ios-subtle dark:placeholder:text-ios-dark-subtle focus:outline-none focus:ring-2 focus:ring-ios-blue/30"
                     />
                 </div>
             </div>

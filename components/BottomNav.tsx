@@ -88,7 +88,7 @@ export default function BottomNav() {
     };
 
     return (
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 pb-safe bg-ios-card/85 dark:bg-ios-dark-card/85 backdrop-blur-2xl border-t border-gray-200/50 dark:border-white/10 will-change-transform">
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 pb-safe bg-ios-card/85 dark:bg-ios-dark-card/85 backdrop-blur-2xl border-t border-gray-200/50 dark:border-white/10 will-change-transform">
             {fabMenuOpen ? (
                 <button
                     type="button"

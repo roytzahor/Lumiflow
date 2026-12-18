@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { IOS_SEMANTIC_COLORS } from "./lib/ios-colors";
 
 const config: Config = {
     darkMode: "class",
@@ -19,15 +20,7 @@ const config: Config = {
                     separator: '#C6C6C8',
                     fill: '#E5E5EA',
                     'fill-secondary': '#F2F2F7',
-                    blue: '#007AFF',
-                    green: '#34C759',
-                    red: '#FF3B30',
-                    orange: '#FF9500',
-                    yellow: '#FFCC00',
-                    indigo: '#5856D6',
-                    pink: '#FF2D55',
-                    teal: '#5AC8FA',
-                    purple: '#AF52DE',
+                    ...IOS_SEMANTIC_COLORS,
                     gray: {
                         1: '#8E8E93',
                         2: '#AEAEB2',
