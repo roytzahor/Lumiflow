@@ -1,4 +1,5 @@
 import {
+  openQuickAddSheet,
   signUpThroughWelcome,
   setMonthlyIncomeFromSettings,
   setMonthlyContributionFromSettings,
@@ -38,8 +39,8 @@ describe('Desktop shell (lg+)', () => {
     cy.go('back');
     cy.url({ timeout: 20000 }).should('include', 'account=all');
 
-    // Quick Add opens from the sidebar as a centered modal.
-    cy.get('[data-testid="sidebar-add-button"]').click({ force: true });
-    cy.get('[data-testid="quickadd-amount"]', { timeout: 15000 }).should('be.visible');
+    // Quick Add opens from the sidebar as a centered modal. cy.go('back') re-hydrates the page,
+    // so the click goes through the retry helper (LESSONS.md 2026-12-18).
+    openQuickAddSheet('sidebar-add-button');
   });
 });

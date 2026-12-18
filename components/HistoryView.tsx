@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
-import { Search } from "lucide-react";
+import { FileSpreadsheet, Search } from "lucide-react";
+import Link from "next/link";
 import TransactionFeed from "./TransactionFeed";
 import QuickAddSheet from "./QuickAddSheet";
 import RecurringEditSheet from "./RecurringEditSheet";
@@ -252,11 +253,21 @@ export default function HistoryView({
     return (
         <div className="w-full max-w-md lg:max-w-2xl mx-auto min-h-screen pb-28 lg:pb-8 overflow-x-clip font-sans text-ios-text dark:text-ios-dark-text">
             {/* Header */}
-            <header className="pt-safe px-5 pt-8 pb-4">
-                <h1 className="text-3xl font-bold text-ios-text dark:text-ios-dark-text tracking-tight">
-                    היסטוריה
-                </h1>
-                <p className="text-sm text-ios-subtle dark:text-ios-dark-subtle mt-0.5">פירוט כל ההוצאות</p>
+            <header className="pt-safe px-5 pt-8 pb-4 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                    <h1 className="text-3xl font-bold text-ios-text dark:text-ios-dark-text tracking-tight">
+                        היסטוריה
+                    </h1>
+                    <p className="text-sm text-ios-subtle dark:text-ios-dark-subtle mt-0.5">פירוט כל ההוצאות</p>
+                </div>
+                <Link
+                    href="/import"
+                    className="shrink-0 min-h-11 inline-flex items-center gap-1.5 rounded-full bg-ios-blue/10 text-ios-blue px-4 text-sm font-semibold active:scale-[0.96] transition-transform"
+                    data-testid="history-statement-import"
+                >
+                    <FileSpreadsheet className="size-4" aria-hidden />
+                    ייבוא דוח
+                </Link>
             </header>
 
             {/* Month Selector */}
