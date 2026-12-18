@@ -158,9 +158,19 @@ describe('matchStatement', () => {
       lines: [line({ date: '2026-11-03', description: 'NETFLIX.COM', amount: 54.9 })],
       transactions: [],
       history: [],
-      recurring: [{ id: 'r1', amount: 54.9, dayOfMonth: 3, description: 'Netflix' }],
+      recurring: [{ id: 'r1', amount: 54.9, dayOfMonth: 3, description: 'Netflix', startDate: '2026-01-03' }],
     });
     expect(result).toMatchObject({ status: 'covered-by-recurring', recurringId: 'r1' });
+  });
+
+  it('ignores recurring rules that start after the charge', () => {
+    const [result] = matchStatement({
+      lines: [line({ date: '2026-11-03', description: 'NETFLIX.COM', amount: 54.9 })],
+      transactions: [],
+      history: [],
+      recurring: [{ id: 'r1', amount: 54.9, dayOfMonth: 3, description: 'Netflix', startDate: '2026-12-03' }],
+    });
+    expect(result.status).toBe('missing');
   });
 
   it('suggests recurring for standing orders, subscriptions and repeat merchants', () => {

@@ -22,6 +22,8 @@ export type ExistingRecurring = {
   amount: number;
   dayOfMonth: number;
   description: string | null;
+  /** YYYY-MM-DD. The rule only generates charges from this date on. */
+  startDate: string;
 };
 
 export type SuggestionKind = 'one-time' | 'recurring' | 'installment';
@@ -184,6 +186,7 @@ export function matchStatement(input: StatementMatchInput): StatementLineResult[
     const rule = recurring.find(
       (r) =>
         !usedRecurring.has(r.id) &&
+        r.startDate <= line.date &&
         amountsClose(line.amount, r.amount, 0.1) &&
         (sameMerchant(line.description, r.description) || dayGapOfMonth(line.date, r.dayOfMonth) <= MAX_DAY_GAP),
     );

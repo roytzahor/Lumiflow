@@ -90,7 +90,7 @@ export async function analyzeStatement(rawLines: StatementLine[]): Promise<Analy
         : Promise.resolve([]),
       prisma.recurringTransaction.findMany({
         where: { accountId: { in: accountIds }, active: true },
-        select: { id: true, amount: true, dayOfMonth: true, description: true },
+        select: { id: true, amount: true, dayOfMonth: true, description: true, startDate: true },
       }),
     ]);
 
@@ -102,7 +102,7 @@ export async function analyzeStatement(rawLines: StatementLine[]): Promise<Analy
       lines,
       transactions: Array.from(byId.values()),
       history: historyRows.map(toPlain),
-      recurring: recurringRows,
+      recurring: recurringRows.map((r) => ({ ...r, startDate: toDateInputValueFromUtc(r.startDate) })),
     });
     await logActionMetric('statement_analyzed', userId, {
       lines: lines.length,
