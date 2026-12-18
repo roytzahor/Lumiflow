@@ -84,3 +84,20 @@ export function openAddAccountPopupFromSettings() {
 
   cy.get('[aria-labelledby="account-popup-title"]', { timeout: 15000 }).should('be.visible');
 }
+
+/**
+ * Signs in through NextAuth's credentials endpoint with cy.request (no UI), so the test does
+ * not depend on the sign-in form being hydrated. The session cookie is kept for cy.visit.
+ */
+export function signInWithCredentialsApi(email: string, password: string) {
+  const baseUrl = Cypress.config('baseUrl');
+  cy.request(`${baseUrl}/api/auth/csrf`).then(({ body }: { body: { csrfToken: string } }) => {
+    cy.request({
+      method: 'POST',
+      url: `${baseUrl}/api/auth/callback/credentials`,
+      form: true,
+      body: { csrfToken: body.csrfToken, email, password, json: 'true' },
+    });
+  });
+  cy.getCookie('next-auth.session-token').should('exist');
+}
