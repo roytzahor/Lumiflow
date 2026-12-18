@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Clock, PieChart, Plus, Settings, Repeat } from "lucide-react";
+import { Home, Clock, PieChart, Plus, Settings, Repeat, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useHaptic } from "@/hooks/useHaptic";
@@ -57,6 +57,14 @@ export default function DesktopSidebar() {
                     <Repeat className="w-4 h-4" strokeWidth={2.2} aria-hidden />
                     הוצאה קבועה
                 </button>
+                <Link
+                    href="/import"
+                    className="flex items-center justify-center gap-2 h-11 rounded-2xl bg-ios-gray-6 dark:bg-ios-dark-fill text-ios-text dark:text-ios-dark-text text-sm font-semibold active:scale-[0.96] transition-transform"
+                    data-testid="sidebar-statement-import"
+                >
+                    <FileSpreadsheet className="w-4 h-4" strokeWidth={2.2} aria-hidden />
+                    ייבוא דוח מהבנק
+                </Link>
             </div>
 
             <nav className="flex flex-col gap-1" aria-label="ניווט ראשי">
