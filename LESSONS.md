@@ -8,6 +8,16 @@ Entry format: `## <date> — <title>` with **Mistake / Root cause / Rule**.
 
 ---
 
+## 2026-12-18 — Desktop-shell sidebar Quick Add click swallowed after `cy.go('back')`
+- **Mistake:** `desktop-shell.cy.ts` clicked `sidebar-add-button` right after `cy.go('back')` and a
+  URL assertion. On PR #8 (statement import) the Quick Add modal never opened in CI.
+- **Root cause:** Same hydration trap as the FAB and settings entries: the URL assertion passes
+  before the restored page is interactive. PR #8 added a `<Link>` to `/import` in the sidebar,
+  whose production prefetch adds one more request during that window, enough to lose the race.
+- **Rule:** The sidebar Quick Add also goes through `openQuickAddSheet('sidebar-add-button')`.
+  Any test click that opens client UI after a navigation (`cy.visit`, `cy.go`, link click) must use
+  a retry-until-mounted helper.
+
 ## 2026-12-18 — Settings "add account" click swallowed before hydration; main red for 5 months
 - **Mistake:** `onboarding-resilience.cy.ts` "shows income split UI in settings" did
   `cy.visit('/settings')` and clicked `settings-add-account` immediately; on the CI production

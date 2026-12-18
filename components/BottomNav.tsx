@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Clock, PieChart, Plus, Settings, Repeat, CalendarClock } from "lucide-react";
+import { Home, Clock, PieChart, Plus, Settings, Repeat, CalendarClock, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -129,6 +129,21 @@ export default function BottomNav() {
                             <Repeat className="w-4 h-4" strokeWidth={2.4} aria-hidden />
                         </span>
                         הוצאה קבועה
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-ios-text dark:text-ios-dark-text hover:bg-ios-gray-6/80 dark:hover:bg-ios-dark-fill/80"
+                        onClick={() => {
+                            closeFabMenu();
+                            router.push("/import");
+                        }}
+                        data-testid="fab-statement-import"
+                    >
+                        <span className="w-9 h-9 rounded-full bg-ios-teal/15 text-ios-teal flex items-center justify-center shrink-0">
+                            <FileSpreadsheet className="w-4 h-4" strokeWidth={2.4} aria-hidden />
+                        </span>
+                        ייבוא דוח מהבנק
                     </button>
                 </div>
             ) : null}

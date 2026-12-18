@@ -1,4 +1,5 @@
 import {
+  openQuickAddSheet,
   signUpThroughWelcome,
   setMonthlyIncomeFromSettings,
   setMonthlyContributionFromSettings,
@@ -38,19 +39,8 @@ describe('Desktop shell (lg+)', () => {
     cy.go('back');
     cy.url({ timeout: 20000 }).should('include', 'account=all');
 
-    // Quick Add opens from the sidebar as a centered modal.
-    // After cy.go('back') the server-rendered button can be clicked before hydration attaches
-    // its handler (LESSONS.md 2026-07-04), so retry until the sheet actually mounts.
-    const clickUntilOpen = (attempt: number) => {
-      cy.get('[data-testid="sidebar-add-button"]').click({ force: true });
-      cy.wait(1000);
-      cy.get('body').then(($body) => {
-        if ($body.find('[data-testid="quickadd-sheet-dialog"]').length === 0 && attempt < 4) {
-          clickUntilOpen(attempt + 1);
-        }
-      });
-    };
-    clickUntilOpen(1);
-    cy.get('[data-testid="quickadd-amount"]', { timeout: 15000 }).should('be.visible');
+    // Quick Add opens from the sidebar as a centered modal. cy.go('back') re-hydrates the page,
+    // so the click goes through the retry helper (LESSONS.md 2026-12-18).
+    openQuickAddSheet('sidebar-add-button');
   });
 });
