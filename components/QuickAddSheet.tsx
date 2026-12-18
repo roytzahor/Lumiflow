@@ -76,6 +76,7 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
     const { trigger } = useHaptic();
     const sheetRef = useRef<HTMLDivElement>(null);
     const amountInputRef = useRef<HTMLInputElement>(null);
+    const scrollBodyRef = useRef<HTMLDivElement>(null);
     const prevIsOpenRef = useRef(false);
 
     useEffect(() => {
@@ -268,7 +269,12 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                     setAccountError('');
                     setDateError('');
                     setShowDismissConfirm(false);
-                    requestAnimationFrame(() => amountInputRef.current?.focus());
+                    // The form is taller than the screen, so Save sits below the fold. Jump back to
+                    // the top so the confirmation and the empty amount field are in view.
+                    requestAnimationFrame(() => {
+                        scrollBodyRef.current?.scrollTo({ top: 0 });
+                        amountInputRef.current?.focus({ preventScroll: true });
+                    });
                 }
             } else {
                 toast.error(res.error || 'שמירה נכשלה. נסה שוב.');
@@ -485,7 +491,7 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                             <div className="w-9 h-[5px] bg-ios-gray-4 dark:bg-ios-dark-subtle/60 rounded-full" />
                         </div>
 
-                        <div className="flex-1 overflow-y-auto px-5 pb-8 lg:pt-6">
+                        <div ref={scrollBodyRef} className="flex-1 overflow-y-auto px-5 pb-8 lg:pt-6">
                             {/* Save success banner (S7-7). Removal must NOT depend on an
                                 AnimatePresence exit callback: a router.refresh() RSC commit can
                                 land mid-exit and drop the unmount, leaving an invisible banner

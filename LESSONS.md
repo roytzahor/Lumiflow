@@ -174,3 +174,9 @@ Entry format: `## <date> — <title>` with **Mistake / Root cause / Rule**.
   it; Cypress's queue was evidently busy for that window. Fix: the banner has **no timer** now;
   it stays until the next amount/smart-line input or the sheet closes. Rule tightened: a
   confirmation a test asserts on must be state-driven, never time-driven.
+- **Real root cause (found later the same day):** with the timer gone, CI reported the banner
+  as found but "not visible". The redesign made the sheet taller than the CI viewport, the test
+  scrolls to Save, and the banner sits at the top of the sheet's `overflow-y-auto` body, so it
+  was clipped out of view (Cypress counts clipped elements as hidden). Fix: after a save the
+  sheet scrolls back to the top. Rule: when a form grows, check that post-submit feedback is
+  rendered where the user (and the test) is looking, not above the fold.
