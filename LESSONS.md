@@ -8,6 +8,19 @@ Entry format: `## <date> — <title>` with **Mistake / Root cause / Rule**.
 
 ---
 
+## 2026-12-18 — Settings "add account" click swallowed before hydration; main red for 5 months
+- **Mistake:** `onboarding-resilience.cy.ts` "shows income split UI in settings" did
+  `cy.visit('/settings')` and clicked `settings-add-account` immediately; on the CI production
+  build the account popup (`[role="dialog"]`) never mounted. CI on main stayed red from
+  2026-07-06 to 2026-12-18 and the logs expired before anyone read them.
+- **Root cause:** Same trap as the 2026-07-04 Quick Add FAB entry: the server-rendered button is
+  visible before React hydration attaches `onClick`, so a click right after a full page load is
+  a no-op. The Redesign (AppNav + DesktopSidebar) made the settings page heavier to hydrate.
+  The rule was only applied to the FAB, not to other click-right-after-`cy.visit` sites.
+- **Rule:** Any click that opens client UI right after `cy.visit` must go through a helper that
+  retries until the target dialog is mounted (`openQuickAddSheet`, `openAddAccountPopupFromSettings`).
+  CI now uploads `cypress/screenshots` as an artifact on failure; check CI after every push to main.
+
 ## 2026-07-04 — Barrel-retirement importer census missed dynamic imports and undercounted by half
 - **Mistake:** The Phase 2 plan inventoried "7+ importers" of the legacy `app/actions.ts` barrel
   from a static-import grep. The real count was 16 files with static imports plus 3 dynamic

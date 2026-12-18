@@ -61,3 +61,26 @@ export function setMonthlyContributionFromSettings(amount: string) {
   cy.get('[aria-labelledby="account-popup-title"]', { timeout: 30000 }).should('not.exist');
   cy.visit(`${Cypress.config('baseUrl')}/?account=all`);
 }
+
+/**
+ * Open the "add account" popup on Settings after a full page load (cy.visit).
+ * The server-rendered button is visible before React hydration attaches its onClick, so a
+ * click right after the visit can be swallowed (same trap as openQuickAddSheet). Retry the
+ * click until the account popup dialog is actually mounted, up to 4 attempts.
+ */
+export function openAddAccountPopupFromSettings() {
+  cy.get('[data-testid="settings-add-account"]', { timeout: 20000 }).should('exist');
+
+  const clickUntilOpen = (attempt: number) => {
+    cy.get('[data-testid="settings-add-account"]').click({ force: true });
+    cy.wait(1000);
+    cy.get('body').then(($body) => {
+      if ($body.find('[aria-labelledby="account-popup-title"]').length === 0 && attempt < 4) {
+        clickUntilOpen(attempt + 1);
+      }
+    });
+  };
+  clickUntilOpen(1);
+
+  cy.get('[aria-labelledby="account-popup-title"]', { timeout: 15000 }).should('be.visible');
+}

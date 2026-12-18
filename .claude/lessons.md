@@ -1,0 +1,1 @@
+- 2026-12-18: click after cy.visit is swallowed pre-hydration on /settings too; use a retry-until-dialog helper (see LESSONS.md).
