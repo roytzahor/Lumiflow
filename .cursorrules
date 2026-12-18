@@ -9,7 +9,7 @@
 ## Technical stack
 
 - **Framework**: Next.js 15 **App Router** (`app/`), React 19, TypeScript.
-- **Auth**: NextAuth.js (credentials); protected routes and session-aware server code.
+- **Auth**: NextAuth.js v4 (Google OAuth + credentials); protected routes and session-aware server code.
 - **Data**: PostgreSQL via **Prisma** (`prisma/schema.prisma`, migrations under `prisma/migrations/`).
 - **UI**: Tailwind CSS, custom iOS-style patterns in components, **lucide-react** for icons, **Sonner** for toasts, **Framer Motion** where motion already exists—do not introduce a second animation stack without a strong reason.
 - **Tests**: **Vitest** for unit tests; **Cypress** for e2e (`cypress/e2e/`, shared setup in `cypress/support/e2e.ts`).
@@ -17,7 +17,7 @@
 
 ## Repository layout (where code belongs)
 
-- **`app/`**: routes, layouts, loading/error boundaries, API route handlers (`app/api/`), and **auth-scoped server actions** in `app/actions.ts`. Prefer colocating route-specific small components next to their page when they are not reused broadly.
+- **`app/`**: routes, layouts, loading/error boundaries, API route handlers (`app/api/`), and **auth-scoped server actions** split by domain in `app/actions/<domain>.ts` (shared helpers in `app/actions/_shared.ts`). Prefer colocating route-specific small components next to their page when they are not reused broadly.
 - **`components/`**: reusable UI and larger feature surfaces (e.g. dashboard, sheets, feeds). Keep components presentational when possible; push domain rules to `lib/` or server actions.
 - **`lib/`**: shared **domain logic**, formatting, date-only helpers, recurring/installment math, invite helpers, Prisma singleton (`lib/prisma.ts`), session helpers, shared types (`lib/types.ts`). This is the default home for non-trivial business rules.
 - **`prisma/`**: schema and migrations—treat data model changes as migrations + types, not ad-hoc SQL in app code.
@@ -27,7 +27,7 @@
 - **TypeScript**: strict, intentional types—**avoid `any`**. Prefer narrowing, discriminated unions, and Prisma-generated types where appropriate.
 - **React**: functional components and hooks only; no class components.
 - **Server vs client**: use `'use client'` only when needed (browser APIs, local state, event handlers). Prefer server components and server actions for data mutations that must be trusted.
-- **Mutations and reads that touch the DB**: implement through existing patterns—typically **`app/actions.ts`** (server actions) with session checks, not arbitrary new API routes unless there is a clear reason (webhooks, cron, NextAuth).
+- **Mutations and reads that touch the DB**: implement through existing patterns—typically the matching **`app/actions/<domain>.ts`** file (server actions) with session checks, not arbitrary new API routes unless there is a clear reason (webhooks, cron, NextAuth).
 - **Styling**: follow the **Visual design system (UI language)** section and existing Tailwind / iOS utility patterns; keep spacing, radii, and dark mode consistent with neighbors in the same view.
 - **Accessibility**: preserve `aria-*` labels and test ids used by Cypress; prefer stable **`data-testid`** for elements that tests depend on.
 - **Icons**: use **`lucide-react`** unless the file already uses a deliberate exception.
@@ -99,7 +99,7 @@ Use the same vocabulary as **קטגוריות** / **יעדי חיסכון** in S
 - **Local development**: `yarn prisma:migrate:dev` when changing `schema.prisma`; commit generated SQL under `prisma/migrations/`.
 - **CI / Vercel / shared DBs**: migrations apply via **`prisma migrate deploy`** (wired in CI and `yarn vercel-build`). Never assume `db push` in production.
 - **`DATABASE_URL` and `DIRECT_URL`**: required; Neon-style pooled + direct URLs are supported—keep both correct for migrations vs runtime as documented in README.
-- After schema changes: run **`yarn prisma generate`** and ensure TypeScript still passes.
+- After schema changes: run **`yarn prisma:generate`** and ensure TypeScript still passes.
 
 ## Testing expectations
 
@@ -108,7 +108,7 @@ Use the same vocabulary as **קטגוריות** / **יעדי חיסכון** in S
   - `yarn typecheck`
   - `yarn test:unit`
   - `yarn build` (and **`yarn vercel-build`** when Prisma or deploy scripts change)
-  - For UI/auth/onboarding/settings flows: **`yarn test:e2e:local`** when Docker is available (starts Postgres + dev server + full Cypress), or match CI’s `start-server-and-test` + `yarn test:e2e`.
+  - For UI/auth/onboarding/settings flows: **`bash scripts/cypress-e2e-prod-local.sh`** when Docker is available (production build + full Cypress; this is the authoritative verdict). `yarn test:e2e:local` runs against `next dev` and is only for iterating on one spec (see LESSONS.md).
 - Cypress clears cookies/localStorage in `cypress/support/e2e.ts`—do not “fix” tests by fighting that unless you understand cross-spec isolation.
 - Prefer **deterministic selectors** (`data-testid`) over brittle text-only selectors except for stable Hebrew button labels already used in specs.
 
