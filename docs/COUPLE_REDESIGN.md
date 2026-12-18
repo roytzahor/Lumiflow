@@ -18,9 +18,9 @@ Goal: the easiest way for two partners to track **personal and shared** expenses
      **כמה פעמים** (חד-פעמי / כל חודש / תשלומים).
    - Remembers the last account used.
    - `RecurringTransaction.paidByUserId` so monthly bills keep their payer.
-2. **Calmer home** — lead with: spent this month (mine / shared), fixed vs one-time, and a
+2. **Calmer home** ✅ — lead with: spent this month (mine / shared), fixed vs one-time, and a
    "between us" balance with a "we settled" action. Secondary cards move down / to Insights.
-3. **Fixed bills screen** — every monthly bill, who pays it, and the monthly total.
+3. **Fixed bills screen** ✅ (`/bills`, mobile tab "קבועות") — every monthly bill, who pays it, and the monthly total.
 
 ## Notes
 - Voice support: Chrome and Safari (iOS 14.5+) per https://caniuse.com/speech-recognition.
