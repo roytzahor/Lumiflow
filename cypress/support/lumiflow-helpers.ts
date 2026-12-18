@@ -16,14 +16,14 @@ export function signUpThroughWelcome(email: string, password: string) {
  * The FAB is visible before React hydration attaches its handler, so the first click can be
  * swallowed right after signup/navigation; retry once after a grace period.
  */
-export function openQuickAddSheet() {
-  cy.get('[data-testid="fab-add-button"]', { timeout: 20000 }).should('exist');
+export function openQuickAddSheet(triggerTestId: 'fab-add-button' | 'sidebar-add-button' = 'fab-add-button') {
+  cy.get(`[data-testid="${triggerTestId}"]`, { timeout: 20000 }).should('exist');
 
   // Under full-suite load the first click(s) can be swallowed (pre-hydration) or the sheet's
   // open roundtrip (?quickAdd=1 push → RSC → effect) can outlast one grace period. Retry the
   // click until the sheet dialog is actually mounted, up to 4 attempts.
   const clickUntilOpen = (attempt: number) => {
-    cy.get('[data-testid="fab-add-button"]').click({ force: true });
+    cy.get(`[data-testid="${triggerTestId}"]`).click({ force: true });
     cy.wait(1000);
     cy.get('body').then(($body) => {
       if ($body.find('[data-testid="quickadd-sheet-dialog"]').length === 0 && attempt < 4) {
