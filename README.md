@@ -2,6 +2,9 @@
 
 LumiFlow is a **Hebrew-first (RTL) PWA** for couples and individuals to track, understand, and act on their finances — private accounts, shared household expenses, recurring bills, savings allocations, and AI-powered spending insights. The product feels like a native iOS app, not a web dashboard.
 
+> **Try it locally in one command:** `yarn preview:local` (needs Docker), then sign in at
+> http://localhost:3000 with `demo@lumiflow.test` / `lumiflow-demo`. Details: [docs/LOCAL_PREVIEW.md](docs/LOCAL_PREVIEW.md).
+
 ---
 
 ## Features

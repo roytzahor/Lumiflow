@@ -5,8 +5,38 @@ on:
   push:
     branches: [main]
 
+# A newer push to the same branch cancels the older, now-outdated run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test-build-e2e:
+  # Fast feedback (~2 min): lint, types, unit tests with a coverage gate. No database needed.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: 0 # this job never runs Cypress
+      - run: yarn prisma generate
+      - run: yarn lint
+      - run: yarn typecheck
+      - run: yarn test:coverage
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage
+          if-no-files-found: ignore
+
+  # Full app check: production build + Cypress against a real Postgres, like the local preview.
+  build-e2e:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -38,9 +68,8 @@ jobs:
       - run: yarn install --frozen-lockfile
       - run: yarn prisma generate
       - run: yarn prisma migrate deploy
-      - run: yarn lint
-      - run: yarn typecheck
-      - run: yarn test:unit
+      # Same seed `yarn preview:local` uses; cypress/e2e/demo-preview.cy.ts signs in with it.
+      - run: yarn db:seed:demo-user
       - run: yarn build
       - run: CYPRESS_PROD_BUILD=1 yarn start-server-and-test "yarn start" http://localhost:3000/auth/signup "yarn test:e2e"
       - name: Upload Cypress screenshots on failure

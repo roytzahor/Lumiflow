@@ -1,0 +1,22 @@
+{
+  // Used by the Claude desktop app's preview pane. Starts Postgres, seeds demo data,
+  // then runs the dev server. Sign in with demo@lumiflow.test / lumiflow-demo.
+  // Port is fixed because NEXTAUTH_URL and invite links use http://localhost:3000.
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lumiflow",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["preview:local"],
+      "port": 3000,
+      "autoPort": false
+    },
+    {
+      "name": "lumiflow-prod",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["preview:local", "--prod"],
+      "port": 3000,
+      "autoPort": false
+    }
+  ]
+}

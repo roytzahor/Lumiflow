@@ -97,10 +97,11 @@ attribution %), `Category`, `AccountInvite`.
 ---
 
 ## Key Commands
+- `yarn preview:local` — **one command local preview**: Docker Postgres + migrate + demo couple seed + dev server (`--prod` for a prod build). Login `demo@lumiflow.test` / `lumiflow-demo`. See `docs/LOCAL_PREVIEW.md`; the Claude desktop preview pane uses `.claude/launch.json`.
 - `yarn dev` — dev server
 - `yarn db:up` / `db:down` / `db:seed:demo` — local Postgres via Docker + demo data
 - `npx prisma studio` — DB GUI · `yarn prisma:migrate:dev` — new migration
-- `yarn test` / `yarn test:unit` — Vitest · `yarn test:e2e` — Cypress (dev mode, for iterating)
+- `yarn test` / `yarn test:unit` — Vitest · `yarn test:coverage` — Vitest + coverage gate (85% lines / 75% branches on `lib/`) · `yarn test:e2e` — Cypress (dev mode, for iterating)
 - `bash scripts/cypress-e2e-prod-local.sh` — **authoritative E2E verdict** (prod build + `next start`); use this for green/red calls, not dev mode
 - `yarn lint` — ESLint (next/core-web-vitals)
 
