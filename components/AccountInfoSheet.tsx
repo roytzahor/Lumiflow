@@ -63,7 +63,7 @@ export default function AccountInfoSheet({
             animate={isDesktop ? { opacity: 1, scale: 1 } : { y: 0, opacity: 1 }}
             exit={isDesktop ? { opacity: 0, scale: 0.96 } : { y: "100%", opacity: 0.95 }}
             transition={{ type: "spring", damping: 32, stiffness: 360, mass: 0.8 }}
-            className="fixed bottom-0 left-0 right-0 z-[110] mx-auto w-full max-w-md rounded-t-[20px] bg-ios-bg dark:bg-ios-dark-bg shadow-sheet pb-safe max-h-[85vh] flex flex-col lg:inset-0 lg:m-auto lg:h-fit lg:rounded-3xl"
+            className="fixed bottom-0 inset-x-0 z-[110] mx-auto w-full max-w-md rounded-t-[20px] bg-ios-bg dark:bg-ios-dark-bg shadow-sheet pb-safe max-h-[85vh] flex flex-col lg:inset-0 lg:m-auto lg:h-fit lg:rounded-3xl"
           >
             <div className="flex w-full justify-center pt-3 pb-2 shrink-0 lg:hidden">
               <div className="h-[5px] w-9 rounded-full bg-ios-gray-4 dark:bg-ios-dark-subtle/60" />

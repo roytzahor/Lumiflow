@@ -401,7 +401,7 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                         dragConstraints={{ top: 0 }}
                         dragElastic={0.15}
                         onDragEnd={onDragEnd}
-                        className="fixed bottom-0 left-0 right-0 z-[80] max-h-[92vh] bg-ios-bg dark:bg-ios-dark-bg shadow-sheet flex flex-col pb-safe rounded-t-[20px] max-w-md mx-auto lg:inset-0 lg:m-auto lg:h-fit lg:rounded-3xl"
+                        className="fixed bottom-0 inset-x-0 z-[80] max-h-[92vh] bg-ios-bg dark:bg-ios-dark-bg shadow-sheet flex flex-col pb-safe rounded-t-[20px] max-w-md mx-auto lg:inset-0 lg:m-auto lg:h-fit lg:rounded-3xl"
                     >
                         {/* Drag Handle */}
                         <div className="w-full flex justify-center pt-3 pb-2 lg:hidden" onPointerDown={(e) => dragControls.start(e)}>
