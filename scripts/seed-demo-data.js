@@ -1,4 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
+const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
@@ -164,6 +165,58 @@ async function seedRecurring(user, privateAccount, sharedAccount) {
   }
 }
 
+// Local-only demo logins for `yarn preview:local` (see docs/LOCAL_PREVIEW.md).
+// These are test values for a local Docker database, never real credentials.
+const DEMO_PASSWORD = 'lumiflow-demo';
+const DEMO_USERS = [
+  { email: 'demo@lumiflow.test', name: 'דניאל (דמו)' },
+  { email: 'partner@lumiflow.test', name: 'נועה (דמו)' },
+];
+
+async function upsertDemoUser({ email, name }) {
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  return prisma.user.upsert({
+    where: { email },
+    update: { name, passwordHash },
+    create: {
+      email,
+      name,
+      passwordHash,
+      onboardingCompletedAt: new Date(),
+      // Skip the first-visit spotlight tour so the dashboard is usable right away.
+      welcomeTourCompletedAt: new Date(),
+    },
+  });
+}
+
+/** Adds the partner as a MEMBER of the demo user's shared account (idempotent). */
+async function linkPartner(partner, sharedAccount) {
+  await prisma.accountMember.upsert({
+    where: { userId_accountId: { userId: partner.id, accountId: sharedAccount.id } },
+    create: { userId: partner.id, accountId: sharedAccount.id, role: 'MEMBER' },
+    update: {},
+  });
+}
+
+async function seedDemoCouple() {
+  const [demo, partner] = await Promise.all(DEMO_USERS.map(upsertDemoUser));
+  const { privateAccount, sharedAccount } = await ensureBaseData(demo);
+  await clearPreviousDemo([privateAccount.id, sharedAccount.id]);
+  await seedTransactions(demo, privateAccount, sharedAccount);
+  await seedRecurring(demo, privateAccount, sharedAccount);
+  await linkPartner(partner, sharedAccount);
+  // The partner also gets a private account of their own (no demo spending in it).
+  // ensureBaseData reuses the shared account linked above and sets a default plan,
+  // so the partner's own monthly contribution is written after it.
+  await ensureBaseData(partner);
+  await prisma.accountContributionPlan.update({
+    where: { userId_accountId: { userId: partner.id, accountId: sharedAccount.id } },
+    data: { monthlyAmount: 6500 },
+  });
+  console.log(`Seeded demo couple. Sign in with ${DEMO_USERS[0].email} / ${DEMO_PASSWORD}`);
+  console.log(`Partner login: ${DEMO_USERS[1].email} / ${DEMO_PASSWORD}`);
+}
+
 async function resolveUsersToSeed() {
   const emailArg = process.argv.find((arg) => arg.startsWith('--email='))?.split('=')[1];
   if (emailArg) {
@@ -181,6 +234,10 @@ async function resolveUsersToSeed() {
 }
 
 async function main() {
+  if (process.argv.includes('--demo-user')) {
+    await seedDemoCouple();
+    return;
+  }
   const users = await resolveUsersToSeed();
   for (const user of users) {
     const { privateAccount, sharedAccount } = await ensureBaseData(user);
