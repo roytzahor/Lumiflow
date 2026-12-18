@@ -55,6 +55,7 @@ import { parseScopeAccountId } from "@/lib/scope-account";
 import { buildScopeSegments } from "@/lib/scope-segments";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { computeMyMoneyBreakdown, computeAccountMemberSplit } from "@/lib/my-money-utils";
+import { IOS_CHART_PALETTE, IOS_SEMANTIC_COLORS } from "@/lib/ios-colors";
 
 interface DashboardProps {
     initialTransactions: TransactionListItem[];
@@ -410,10 +411,7 @@ export default function Dashboard({
         return sharedAccountSplits.filter((s) => s.account.id === scopeAccountId);
     }, [sharedAccountSplits, scopeAccountId]);
 
-    const chartColors = [
-        '#007AFF', '#FF9500', '#FF2D55', '#5856D6',
-        '#34C759', '#AF52DE', '#5AC8FA', '#FF3B30', '#FFCC00',
-    ];
+    const chartColors = IOS_CHART_PALETTE;
 
     const chartData = useMemo(() => {
         if (scopeAccountId === "my-money" && myMoneyBreakdown) {
@@ -456,14 +454,14 @@ export default function Dashboard({
             const base = chartData[0];
             return [
                 base,
-                { name: "קטגוריה נוספת", value: Math.max(base.value * 0.65, 1), color: "#FF9500", icon: "✨" },
-                { name: "קטגוריה נוספת 2", value: Math.max(base.value * 0.4, 1), color: "#34C759", icon: "✨" },
+                { name: "קטגוריה נוספת", value: Math.max(base.value * 0.65, 1), color: IOS_SEMANTIC_COLORS.orange, icon: "✨" },
+                { name: "קטגוריה נוספת 2", value: Math.max(base.value * 0.4, 1), color: IOS_SEMANTIC_COLORS.green, icon: "✨" },
             ];
         }
         return [
-            { name: "דיור", value: 42, color: "#007AFF", icon: "🏠" },
-            { name: "מזון", value: 33, color: "#FF9500", icon: "🍽️" },
-            { name: "בילויים", value: 25, color: "#34C759", icon: "🎉" },
+            { name: "דיור", value: 42, color: IOS_SEMANTIC_COLORS.blue, icon: "🏠" },
+            { name: "מזון", value: 33, color: IOS_SEMANTIC_COLORS.orange, icon: "🍽️" },
+            { name: "בילויים", value: 25, color: IOS_SEMANTIC_COLORS.green, icon: "🎉" },
         ];
     }, [chartData, shouldShowSpendingTeaser]);
 

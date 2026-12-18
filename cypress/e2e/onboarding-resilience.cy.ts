@@ -1,4 +1,4 @@
-import { signUpThroughWelcome } from '../support/lumiflow-helpers';
+import { openAddAccountPopupFromSettings, signUpThroughWelcome } from '../support/lumiflow-helpers';
 
 describe('Welcome and dashboard resilience', () => {
   Cypress.on('uncaught:exception', (err) => {
@@ -30,8 +30,8 @@ describe('Welcome and dashboard resilience', () => {
 
     signUpThroughWelcome(email, password);
     cy.visit('/settings');
-    cy.get('[data-testid="settings-add-account"]', { timeout: 20000 }).click({ force: true });
-    cy.get('[role="dialog"]', { timeout: 15000 }).within(() => {
+    openAddAccountPopupFromSettings();
+    cy.get('[aria-labelledby="account-popup-title"]').within(() => {
       cy.get('select').first().select('SHARED', { force: true });
       cy.get('input[placeholder="למשל: חשבון הבית"]').clear().type('חשבון משותף בדיקה');
       cy.get('[data-testid="account-popup-monthly-contribution"]').clear().type('0');
