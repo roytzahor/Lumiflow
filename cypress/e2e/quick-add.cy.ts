@@ -24,6 +24,17 @@ describe('Quick Add Flow', () => {
 
     cy.get('[data-testid="quickadd-submit"]').scrollIntoView().click({ force: true });
 
+    // TEMP debug: what does the sheet look like right after submit?
+    [100, 400, 800, 1500].forEach((ms) => {
+      cy.wait(ms === 100 ? 100 : 300);
+      cy.document().then((doc) => {
+        const sheet = doc.querySelector('[data-testid="quickadd-sheet-dialog"]');
+        const banner = doc.querySelector('[data-testid="quickadd-save-success"]');
+        const toasts = Array.from(doc.querySelectorAll('[data-sonner-toast]')).map((t) => t.textContent).join(' | ');
+        cy.task('log', `t~${ms} sheet=${Boolean(sheet)} banner=${Boolean(banner)} toasts=[${toasts}] amount=${(doc.querySelector('[data-testid="quickadd-amount"]') as HTMLInputElement | null)?.value} url=${doc.location.href} text=${(sheet?.textContent ?? '').slice(0, 300)}`);
+      });
+    });
+
     // S7-7: the sheet stays open after a save; the success banner carries the saved amount.
     cy.get('[data-testid="quickadd-save-success"]', { timeout: 20000 })
       .should('be.visible')
