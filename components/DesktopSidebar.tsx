@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Clock, PieChart, Plus, Settings, Repeat } from "lucide-react";
+import { Home, Clock, PieChart, Plus, Settings, Repeat, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useHaptic } from "@/hooks/useHaptic";
@@ -9,6 +9,7 @@ import { MAIN_NAV_ITEMS, buildNavHref, buildQuickAddHref, type MainNavQuery } fr
 const NAV_ICONS: Record<string, typeof Home> = {
     "/": Home,
     "/history": Clock,
+    "/bills": CalendarClock,
     "/insights": PieChart,
     "/settings": Settings,
 };

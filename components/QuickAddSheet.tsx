@@ -262,7 +262,9 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                     onClose();
                 } else {
                     setSavedSummary({ amount: parseFloat(normalizedAmount), category });
-                    setTimeout(() => setSavedSummary(null), 1500);
+                    // Long enough to read (and for slower devices/CI to observe); typing the next
+                    // amount dismisses it right away.
+                    setTimeout(() => setSavedSummary(null), 4000);
                     setAmount('');
                     setDescription('');
                     setDate(getTodayDateInputValue());
@@ -553,6 +555,7 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                                         onChange={(e) => {
                                             setAmount(normalizeAmountInput(e.target.value));
                                             if (amountError) setAmountError('');
+                                            if (savedSummary) setSavedSummary(null);
                                             trigger(5);
                                         }}
                                         placeholder="0"

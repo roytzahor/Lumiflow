@@ -14,13 +14,16 @@ export type MainNavItem = {
   basePath: string;
   /** Only the dashboard and history carry month/year/account across navigation. */
   preservesQuery: boolean;
+  /** Shown in the mobile bottom tab bar (4 slots around the FAB). Desktop sidebar shows all. */
+  mobileTab: boolean;
 };
 
 export const MAIN_NAV_ITEMS: readonly MainNavItem[] = [
-  { name: "סקירה", basePath: "/", preservesQuery: true },
-  { name: "היסטוריה", basePath: "/history", preservesQuery: true },
-  { name: "תובנות", basePath: "/insights", preservesQuery: false },
-  { name: "הגדרות", basePath: "/settings", preservesQuery: false },
+  { name: "סקירה", basePath: "/", preservesQuery: true, mobileTab: true },
+  { name: "היסטוריה", basePath: "/history", preservesQuery: true, mobileTab: true },
+  { name: "קבועות", basePath: "/bills", preservesQuery: false, mobileTab: true },
+  { name: "תובנות", basePath: "/insights", preservesQuery: false, mobileTab: false },
+  { name: "הגדרות", basePath: "/settings", preservesQuery: false, mobileTab: true },
 ];
 
 function appendScopeParams(params: URLSearchParams, query: MainNavQuery): void {

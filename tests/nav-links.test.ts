@@ -18,9 +18,10 @@ describe("buildNavHref", () => {
   const query = { month: "6", year: "2026", account: "my-money" };
 
   it("preserves query only for dashboard and history", () => {
-    const [home, history, insights, settings] = MAIN_NAV_ITEMS;
+    const [home, history, bills, insights, settings] = MAIN_NAV_ITEMS;
     expect(buildNavHref(home, query)).toBe("/?month=6&year=2026&account=my-money");
     expect(buildNavHref(history, query)).toBe("/history?month=6&year=2026&account=my-money");
+    expect(buildNavHref(bills, query)).toBe("/bills");
     expect(buildNavHref(insights, query)).toBe("/insights");
     expect(buildNavHref(settings, query)).toBe("/settings");
   });

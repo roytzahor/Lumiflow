@@ -1,1 +1,2 @@
 - 2026-12-18: click after cy.visit is swallowed pre-hydration on /settings too; use a retry-until-dialog helper (see LESSONS.md).
+- 2026-12-18: transient success UI must live ≥4s (or until next input); 1.5s banner raced Cypress in CI. Never use 'git checkout -- .' with uncommitted work around.

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import Money from '@/components/ui/Money';
 import type { MonthSummary } from '@/lib/month-summary';
@@ -55,7 +56,9 @@ export default function ThisMonthCard({ summary, hasSharedAccount }: Props) {
         <div className="space-y-1.5">
           <SplitBar a={summary.fixed} b={summary.oneTime} aClass="bg-ios-indigo" bClass="bg-ios-teal" />
           <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
-            <Legend dotClass="bg-ios-indigo" label="קבועות" amount={summary.fixed} />
+            <Link href="/bills" data-testid="home-this-month-bills" className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ios-blue/35">
+              <Legend dotClass="bg-ios-indigo" label="קבועות ›" amount={summary.fixed} />
+            </Link>
             <Legend dotClass="bg-ios-teal" label="חד-פעמיות" amount={summary.oneTime} />
           </div>
         </div>

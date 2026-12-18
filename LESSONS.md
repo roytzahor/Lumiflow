@@ -148,3 +148,14 @@ Entry format: `## <date> — <title>` with **Mistake / Root cause / Rule**.
 - **Rule:** Never start a new feature domain while the working tree holds uncommitted work or a
   test suite is red. Land each domain as its own commit with its tests in the same commit.
   Diagnose and log every E2E failure root cause here *before* fixing it.
+
+## 2026-12-18 — Quick Add success banner too short-lived for Cypress after the redesign
+- **Mistake:** The Quick Add redesign (smart line + chips) passed every local check, but CI's
+  `quick-add.cy.ts` failed twice with "`quickadd-save-success` never found". A debug run that
+  logged the DOM every few hundred ms showed the banner *was* rendered right after the save.
+- **Root cause:** The banner auto-removed after 1.5 s. In CI the `click({ force: true })` on
+  submit can return after most of that window has passed (server action + `router.refresh()`
+  on a heavier sheet), so Cypress started looking after the banner was already gone.
+- **Rule:** Never give a transient UI element that a test asserts on a lifetime close to CI
+  command latency. Keep confirmations up ≥4 s (or until the next user input), and prefer
+  asserting on durable state (reset form, saved row) over transient elements.

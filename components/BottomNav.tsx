@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Clock, PieChart, Plus, Settings, Repeat } from "lucide-react";
+import { Home, Clock, PieChart, Plus, Settings, Repeat, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -26,11 +26,12 @@ export default function BottomNav() {
     const tabExtras: Record<string, { icon: typeof Home; col: string }> = {
         "/": { icon: Home, col: "col-start-1" },
         "/history": { icon: Clock, col: "col-start-2" },
+        "/bills": { icon: CalendarClock, col: "col-start-4" },
         "/insights": { icon: PieChart, col: "col-start-4" },
         "/settings": { icon: Settings, col: "col-start-5" },
     };
 
-    const navItems = MAIN_NAV_ITEMS.map((item) => ({
+    const navItems = MAIN_NAV_ITEMS.filter((item) => item.mobileTab).map((item) => ({
         name: item.name,
         path: buildNavHref(item, navQuery),
         basePath: item.basePath,
