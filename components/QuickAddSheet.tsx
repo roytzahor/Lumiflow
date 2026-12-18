@@ -20,17 +20,6 @@ import { splitInstallmentAmounts } from '@/lib/installment-utils';
 import { normalizeAmountInput } from '@/lib/amount-input';
 import { parseExpenseUtterance, type ParsedFrequency } from '@/lib/expense-parser';
 
-const LAST_ACCOUNT_KEY = 'lumiflow:quickadd:lastAccountId';
-
-function readLastAccountId(accounts: AccountSummary[]): string {
-    try {
-        const id = window.localStorage.getItem(LAST_ACCOUNT_KEY) ?? '';
-        return accounts.some((a) => a.id === id) ? id : '';
-    } catch {
-        return '';
-    }
-}
-
 interface QuickAddSheetProps {
     isOpen: boolean;
     onClose: () => void;
@@ -155,9 +144,8 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
             setIsRecurring(openWithRecurring);
             setInstallmentCount(1);
             setMonthPolicy('ROLL_TO_LAST_DAY');
-            const remembered = accounts.length > 1 ? readLastAccountId(accounts) : '';
-            setAccountId(accounts.length > 1 ? remembered : getDefaultAccountId(accounts));
-            setHasUserPickedAccount(accounts.length <= 1 || remembered !== '');
+            setAccountId(accounts.length > 1 ? '' : getDefaultAccountId(accounts));
+            setHasUserPickedAccount(accounts.length <= 1);
             setCategory('כללי');
             setIsCategoryTouched(false);
         }
@@ -251,11 +239,6 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
 
             if (res.success) {
                 trigger(25);
-                try {
-                    window.localStorage.setItem(LAST_ACCOUNT_KEY, accountId);
-                } catch {
-                    /* private mode: remembering the account is best-effort */
-                }
                 toast.success(initialData ? 'עודכן בהצלחה' : 'נוסף בהצלחה');
                 router.refresh();
                 if (initialData) {
