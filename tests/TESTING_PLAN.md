@@ -38,7 +38,13 @@
   5. e2e tests (start app + Cypress run)
 - Use PostgreSQL service in GitHub Actions to keep tests realistic.
 
+## Current setup (2026-12-18)
+- `yarn test:coverage` gates `lib/` coverage (85% lines / 75% branches); CI uploads the HTML report.
+- CI is split: `checks` (lint, types, unit + coverage) and `build-e2e` (prod build + Cypress).
+- Cypress retries a failed test once in `cypress run` only (`retries.runMode: 1`).
+- `demo-preview.cy.ts` signs in as the seeded demo couple (`yarn db:seed:demo-user`) via the
+  NextAuth API, so the local preview path (`yarn preview:local`) can't silently break.
+
 ## Next incremental improvements
 - Add API-level integration tests for invite acceptance and account membership.
 - Add visual regression snapshots for major screens.
-- Add flaky test retry policy (`retries`) for CI-only instability.
