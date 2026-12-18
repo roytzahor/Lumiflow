@@ -8,7 +8,7 @@ function displayName(user: { name: string | null; email: string }): string {
 
 /**
  * "Between us" balances for every shared account (2+ members) the user belongs to.
- * All-time: every expense with a known payer, minus settle-up payments.
+ * All-time up to today: every expense with a known payer, minus settle-up payments.
  */
 export async function loadCoupleBalances(userId: string): Promise<CoupleBalance[]> {
   const accounts = await prisma.account.findMany({
@@ -31,7 +31,8 @@ export async function loadCoupleBalances(userId: string): Promise<CoupleBalance[
   const [expenseSums, settlements] = await Promise.all([
     prisma.transaction.groupBy({
       by: ['accountId', 'paidByUserId'],
-      where: { accountId: { in: accountIds }, paidByUserId: { not: null } },
+      // Up to now only: installment plans create every future month's row up front.
+      where: { accountId: { in: accountIds }, paidByUserId: { not: null }, date: { lte: new Date() } },
       _sum: { amount: true },
     }),
     prisma.settlement.findMany({
