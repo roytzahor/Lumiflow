@@ -12,6 +12,7 @@ const activeRecurringSelect = {
   monthPolicy: true,
   active: true,
   lastRun: true,
+  paidByUserId: true,
   account: {
     select: {
       id: true,

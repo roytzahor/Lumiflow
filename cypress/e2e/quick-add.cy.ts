@@ -63,6 +63,10 @@ describe('Quick Add Flow', () => {
     cy.get('[data-testid="quickadd-amount"]').clear().type('1000');
     cy.get('[data-testid="quickadd-installment-preview"]').should('not.exist');
 
+    // Installments live behind the "כמה פעמים?" → "תשלומים" choice.
+    cy.get('[data-testid="quickadd-installments"]').should('not.exist');
+    cy.get('[data-testid="quickadd-mode-installments"]').scrollIntoView().click();
+
     // The input is controlled and clear() snaps back to 1, so overwrite via select-all.
     cy.get('[data-testid="quickadd-installments"]').scrollIntoView().type('{selectall}5');
 

@@ -63,6 +63,7 @@ model User {
   incomeEntries     IncomeEntry[]
   paidTransactions Transaction[]   @relation("TransactionPaidByUser")
   attributedTransactions Transaction[] @relation("TransactionAttributedToUser")
+  paidRecurringTransactions RecurringTransaction[] @relation("RecurringPaidByUser")
   savingsLabels       SavingsLabel[]
   savingsAllocations SavingsAllocation[]
 }
@@ -139,7 +140,10 @@ model RecurringTransaction {
   monthPolicy    RecurringMonthPolicy @default(ROLL_TO_LAST_DAY)
   active         Boolean              @default(true)
   lastRun        DateTime?
+  /// Who pays this bill each month (shared accounts). Null = whoever created it / unknown.
+  paidByUserId   String?
   account        Account              @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  paidByUser     User?                @relation("RecurringPaidByUser", fields: [paidByUserId], references: [id], onDelete: SetNull)
   transactions   Transaction[]
 
   @@index([accountId, active, nextRun])

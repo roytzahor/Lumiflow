@@ -3,9 +3,10 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence, useDragControls, PanInfo } from 'framer-motion';
-import { X, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
-import LiquidToggle from './ui/LiquidToggle';
+import ChoiceChips from '@/components/quick-add/ChoiceChips';
+import SmartEntryBar from '@/components/quick-add/SmartEntryBar';
 import Money from '@/components/ui/Money';
 import CategoryPickerSection from '@/components/CategoryPickerSection';
 import { addCategory } from '@/app/actions/categories';
@@ -17,6 +18,18 @@ import { formatDateInputForDisplay, getTodayDateInputValue, toDateInputValueFrom
 import type { TransactionListItem, AccountSummary, Category, RecurringMonthPolicy } from '@/lib/types';
 import { splitInstallmentAmounts } from '@/lib/installment-utils';
 import { normalizeAmountInput } from '@/lib/amount-input';
+import { parseExpenseUtterance, type ParsedFrequency } from '@/lib/expense-parser';
+
+const LAST_ACCOUNT_KEY = 'lumiflow:quickadd:lastAccountId';
+
+function readLastAccountId(accounts: AccountSummary[]): string {
+    try {
+        const id = window.localStorage.getItem(LAST_ACCOUNT_KEY) ?? '';
+        return accounts.some((a) => a.id === id) ? id : '';
+    } catch {
+        return '';
+    }
+}
 
 interface QuickAddSheetProps {
     isOpen: boolean;
@@ -31,10 +44,6 @@ interface QuickAddSheetProps {
 function getDefaultAccountId(accounts: AccountSummary[]): string {
     const joint = accounts.find((a) => a.type === 'SHARED');
     return joint?.id ?? accounts[0]?.id ?? '';
-}
-
-function getAccountLabel(account: AccountSummary): string {
-    return account.name;
 }
 
 function getAccountIcon(account: AccountSummary): string {
@@ -64,7 +73,8 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
     const [newCategoryEmojiInput, setNewCategoryEmojiInput] = useState('');
     const [isAddingCategory, setIsAddingCategory] = useState(false);
     const [isCategoryTouched, setIsCategoryTouched] = useState(false);
-    const [isAccountListExpanded, setIsAccountListExpanded] = useState(false);
+    const [showInstallments, setShowInstallments] = useState(false);
+    const [paidByUserId, setPaidByUserId] = useState('');
     const [hasUserPickedAccount, setHasUserPickedAccount] = useState(false);
     const [showDismissConfirm, setShowDismissConfirm] = useState(false);
     const [categoryAutoDetected, setCategoryAutoDetected] = useState(false);
@@ -145,11 +155,14 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
             setIsRecurring(openWithRecurring);
             setInstallmentCount(1);
             setMonthPolicy('ROLL_TO_LAST_DAY');
-            setAccountId(accounts.length > 1 ? '' : getDefaultAccountId(accounts));
-            setHasUserPickedAccount(accounts.length <= 1);
+            const remembered = accounts.length > 1 ? readLastAccountId(accounts) : '';
+            setAccountId(accounts.length > 1 ? remembered : getDefaultAccountId(accounts));
+            setHasUserPickedAccount(accounts.length <= 1 || remembered !== '');
             setCategory('כללי');
             setIsCategoryTouched(false);
         }
+        setShowInstallments(false);
+        setPaidByUserId('');
         setShowDeleteConfirm(false);
         setShowDismissConfirm(false);
         setAmountError('');
@@ -158,7 +171,6 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
         setCategorySearch('');
         setNewCategoryName('');
         setNewCategoryEmojiInput('');
-        setIsAccountListExpanded(false);
     }, [isOpen, initialData, accounts, openWithRecurring]);
 
     useEffect(() => {
@@ -226,6 +238,7 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
         formData.append('isRecurring', isRecurring ? 'true' : 'false');
         formData.append('monthPolicy', monthPolicy);
         formData.append('installmentCount', String(installmentCount));
+        if (!initialData && paidByUserId) formData.append('paidByUserId', paidByUserId);
 
         try {
             let res;
@@ -238,6 +251,11 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
 
             if (res.success) {
                 trigger(25);
+                try {
+                    window.localStorage.setItem(LAST_ACCOUNT_KEY, accountId);
+                } catch {
+                    /* private mode: remembering the account is best-effort */
+                }
                 toast.success(initialData ? 'עודכן בהצלחה' : 'נוסף בהצלחה');
                 router.refresh();
                 if (initialData) {
@@ -251,8 +269,9 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                     setIsRecurring(false);
                     setInstallmentCount(1);
                     setMonthPolicy('ROLL_TO_LAST_DAY');
-                    setAccountId(accounts.length > 1 ? '' : getDefaultAccountId(accounts));
-                    setHasUserPickedAccount(accounts.length <= 1);
+                    setShowInstallments(false);
+                    setPaidByUserId('');
+                    // Keep the account the user just used: the next expense is usually the same kind.
                     setCategory('כללי');
                     setIsCategoryTouched(false);
                     setCategoryAutoDetected(false);
@@ -315,7 +334,76 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
         () => accounts.find((acc) => acc.id === accountId) ?? accounts[0] ?? null,
         [accountId, accounts]
     );
-    const shouldPromptAccountChoice = accounts.length > 1 && !hasUserPickedAccount;
+    const payers = useMemo(
+        () => (selectedAccount?.type === 'SHARED' ? selectedAccount.payers ?? [] : []),
+        [selectedAccount]
+    );
+    const showPayerChoice = !initialData && hasUserPickedAccount && payers.length >= 2;
+    const partnerNames = useMemo(() => {
+        const names = new Set<string>();
+        accounts.forEach((a) => a.payers?.forEach((p) => { if (!p.isMe) names.add(p.name); }));
+        return Array.from(names);
+    }, [accounts]);
+    const frequency: ParsedFrequency = isRecurring ? 'monthly' : showInstallments ? 'installments' : 'once';
+
+    const selectFrequency = (next: ParsedFrequency, count?: number) => {
+        if (next === 'monthly') {
+            setShowInstallments(false);
+            setIsRecurring(true);
+        } else if (next === 'installments') {
+            setIsRecurring(false);
+            setShowInstallments(true);
+            if (count && count >= 2) setInstallmentCount(Math.min(60, count));
+        } else {
+            setIsRecurring(false);
+            setShowInstallments(false);
+            setInstallmentCount(1);
+        }
+    };
+
+    const selectAccount = (id: string) => {
+        setAccountId(id);
+        setHasUserPickedAccount(true);
+        setAccountError('');
+        const acc = accounts.find((a) => a.id === id);
+        if (!acc?.payers?.some((p) => p.userId === paidByUserId)) setPaidByUserId('');
+    };
+
+    /** Fill the form from one typed/spoken line (see lib/expense-parser.ts). */
+    const applySmartLine = (line: string) => {
+        const parsed = parseExpenseUtterance(line, { partnerNames });
+        if (parsed.amount !== undefined) {
+            setAmount(String(parsed.amount));
+            setAmountError('');
+        }
+        if (parsed.description) setDescription(parsed.description);
+
+        let target = selectedAccount && hasUserPickedAccount ? selectedAccount : null;
+        if (parsed.scope) {
+            const wanted = parsed.scope === 'shared' ? 'SHARED' : 'PRIVATE';
+            if (target?.type !== wanted) target = accounts.find((a) => a.type === wanted) ?? target;
+        }
+        const paidBy = parsed.paidBy;
+        let payerId = '';
+        if (paidBy && paidBy !== 'me') {
+            const holder =
+                (target?.payers?.some((p) => p.name === paidBy.partnerName) ? target : null) ??
+                accounts.find((a) => a.type === 'SHARED' && a.payers?.some((p) => p.name === paidBy.partnerName)) ??
+                null;
+            if (holder) {
+                target = holder;
+                payerId = holder.payers?.find((p) => p.name === paidBy.partnerName)?.userId ?? '';
+            }
+        }
+        if (target) {
+            setAccountId(target.id);
+            setHasUserPickedAccount(true);
+            setAccountError('');
+        }
+        setPaidByUserId(payerId);
+        if (parsed.frequency) selectFrequency(parsed.frequency, parsed.installments);
+        trigger('success');
+    };
 
     const isEditingInstallment =
         Boolean(initialData?.installmentGroupId) &&
@@ -448,6 +536,9 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                                 </button>
                             </div>
 
+                            {/* Smart line: type or say the whole expense */}
+                            {!initialData && <SmartEntryBar onLine={applySmartLine} />}
+
                             {/* Amount Input */}
                             <div className="bg-ios-card dark:bg-ios-dark-card rounded-2xl p-5 sm:p-6 shadow-card mb-4 text-center">
                                 <p className="text-xs font-semibold text-ios-subtle dark:text-ios-dark-subtle uppercase tracking-wider mb-3">סכום</p>
@@ -478,70 +569,125 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                                 )}
                             </div>
 
-                            {/* Account Selector */}
-                            <div className="bg-ios-card dark:bg-ios-dark-card rounded-2xl shadow-card mb-4 overflow-hidden">
-                                <p className="text-xs font-semibold text-ios-subtle dark:text-ios-dark-subtle uppercase tracking-wider px-4 pt-4 pb-2">חשבון</p>
-                                <div className="px-3 pb-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            if (accounts.length > 1) setIsAccountListExpanded((prev) => !prev);
+                            {/* Mine / Shared, who paid, how often */}
+                            <div className="bg-ios-card dark:bg-ios-dark-card rounded-2xl shadow-card mb-4 p-4 space-y-4">
+                                {accounts.length > 1 && (
+                                    <div>
+                                        <ChoiceChips
+                                            label="של מי ההוצאה?"
+                                            testId="quickadd-account-chips"
+                                            value={hasUserPickedAccount ? accountId : ''}
+                                            highlightEmpty={Boolean(accountError)}
+                                            onChange={(id) => {
+                                                selectAccount(id);
+                                                trigger(10);
+                                            }}
+                                            options={accounts.map((acc) => ({
+                                                value: acc.id,
+                                                label: acc.name,
+                                                icon: getAccountIcon(acc),
+                                                testId: `quickadd-account-${acc.id}`,
+                                            }))}
+                                        />
+                                        {accountError && (
+                                            <p className="text-sm text-ios-red mt-2 px-1" role="alert">
+                                                {accountError}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+
+                                {showPayerChoice && (
+                                    <ChoiceChips
+                                        label="מי שילם?"
+                                        testId="quickadd-payer-chips"
+                                        value={paidByUserId || payers.find((p) => p.isMe)?.userId || ''}
+                                        onChange={(id) => {
+                                            setPaidByUserId(payers.find((p) => p.userId === id)?.isMe ? '' : id);
+                                            trigger(10);
                                         }}
-                                        className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 bg-ios-gray-6 dark:bg-ios-dark-fill text-ios-text dark:text-ios-dark-text transition-[border-radius] focus:outline-none focus-visible:ring-2 focus-visible:ring-ios-blue/35 ${
-                                            isAccountListExpanded && accounts.length > 1 ? 'rounded-t-xl rounded-b-md' : 'rounded-xl'
-                                        }`}
-                                        aria-expanded={isAccountListExpanded}
-                                        disabled={accounts.length <= 1}
-                                    >
-                                        {accounts.length <= 1 ? (
-                                            <span className="flex items-center gap-2 text-sm font-semibold min-w-0">
-                                                <span className="text-sm">{selectedAccount ? getAccountIcon(selectedAccount) : '👤'}</span>
-                                                <span className="truncate">{selectedAccount ? getAccountLabel(selectedAccount) : 'חשבון'}</span>
-                                            </span>
-                                        ) : shouldPromptAccountChoice ? (
-                                            <span className="text-sm text-ios-subtle dark:text-ios-dark-subtle">בחר חשבון...</span>
-                                        ) : (
-                                            <span className="flex items-center gap-2 text-sm font-semibold min-w-0">
-                                                <span className="text-sm">{selectedAccount ? getAccountIcon(selectedAccount) : '👤'}</span>
-                                                <span className="truncate">{selectedAccount ? getAccountLabel(selectedAccount) : 'בחר חשבון'}</span>
-                                            </span>
-                                        )}
-                                        {accounts.length > 1 && (
-                                            isAccountListExpanded
-                                                ? <ChevronUp className="w-4 h-4 text-ios-subtle dark:text-ios-dark-subtle" aria-hidden="true" />
-                                                : <ChevronDown className="w-4 h-4 text-ios-subtle dark:text-ios-dark-subtle" aria-hidden="true" />
-                                        )}
-                                    </button>
-                                    {isAccountListExpanded && accounts.length > 1 && (
-                                        <div className="mt-1 max-h-[168px] overflow-y-auto rounded-b-xl overflow-hidden bg-ios-gray-6 dark:bg-ios-dark-fill divide-y divide-black/5 dark:divide-white/10">
-                                            {accounts.map((acc) => (
-                                                <button
-                                                    key={acc.id}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setAccountId(acc.id);
-                                                        setHasUserPickedAccount(true);
-                                                        setIsAccountListExpanded(false);
-                                                        trigger(10);
-                                                    }}
-                                                    className={`w-full flex items-center gap-2.5 py-3 px-3.5 text-sm font-semibold text-end transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ios-blue/30 ${
-                                                        accountId === acc.id
-                                                            ? 'bg-ios-blue/12 dark:bg-ios-blue/25 text-ios-blue dark:text-white'
-                                                            : 'text-ios-subtle dark:text-ios-dark-subtle'
-                                                    }`}
-                                                    aria-pressed={accountId === acc.id}
-                                                >
-                                                    <span className="text-sm">{getAccountIcon(acc)}</span>
-                                                    <span className="truncate">{getAccountLabel(acc)}</span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                                {accountError && (
-                                    <p className="text-sm text-ios-red px-4 pb-3" role="alert">
-                                        {accountError}
+                                        options={payers.map((p) => ({
+                                            value: p.userId,
+                                            label: p.isMe ? 'אני' : p.name,
+                                            testId: p.isMe ? 'quickadd-payer-me' : `quickadd-payer-${p.userId}`,
+                                        }))}
+                                    />
+                                )}
+
+                                <ChoiceChips<ParsedFrequency>
+                                    label="כמה פעמים?"
+                                    testId="quickadd-frequency"
+                                    value={frequency}
+                                    onChange={(next) => {
+                                        if (isEditingInstallment) return;
+                                        selectFrequency(next);
+                                        trigger(10);
+                                    }}
+                                    options={[
+                                        { value: 'once', label: 'חד-פעמי', testId: 'quickadd-mode-once', disabled: isEditingInstallment },
+                                        { value: 'monthly', label: 'כל חודש', icon: '🔄', testId: 'quickadd-recurring-toggle', disabled: isEditingInstallment },
+                                        ...(!initialData
+                                            ? [{ value: 'installments' as const, label: 'תשלומים', icon: '💳', testId: 'quickadd-mode-installments' }]
+                                            : []),
+                                    ]}
+                                />
+
+                                {frequency === 'monthly' && (
+                                    <p className="text-xs text-ios-subtle dark:text-ios-dark-subtle px-1 text-pretty">
+                                        {initialData ? 'עדכון ייצור/יבטל הוראת קבע' : 'תתווסף אוטומטית בכל חודש באותו יום. אפשר לעצור בכל רגע.'}
                                     </p>
+                                )}
+
+                                {shouldShowShortMonthPolicy && (
+                                    <div>
+                                        <p className="text-xs font-semibold text-ios-subtle dark:text-ios-dark-subtle uppercase tracking-wider mb-2 px-1">חודש קצר</p>
+                                        <select
+                                            data-testid="quickadd-short-month-policy"
+                                            value={monthPolicy}
+                                            onChange={(e) => setMonthPolicy(e.target.value as RecurringMonthPolicy)}
+                                            className="w-full bg-ios-gray-6 dark:bg-ios-dark-fill rounded-xl px-3 py-2.5 text-sm text-ios-text dark:text-ios-dark-text focus:outline-none focus:ring-2 focus:ring-ios-blue/30"
+                                        >
+                                            <option value="ROLL_TO_LAST_DAY">גלישה ליום האחרון בחודש</option>
+                                            <option value="SKIP_MONTH">דילוג על חודש חסר</option>
+                                        </select>
+                                    </div>
+                                )}
+
+                                {frequency === 'installments' && !initialData && (
+                                    <div>
+                                        <label htmlFor="quickadd-installments" className="block text-xs font-semibold text-ios-subtle dark:text-ios-dark-subtle uppercase tracking-wider mb-2 px-1">
+                                            מספר תשלומים
+                                        </label>
+                                        <input
+                                            id="quickadd-installments"
+                                            data-testid="quickadd-installments"
+                                            type="number"
+                                            inputMode="numeric"
+                                            min={1}
+                                            max={60}
+                                            value={installmentCount}
+                                            onChange={(e) => {
+                                                const v = parseInt(e.target.value, 10);
+                                                if (Number.isNaN(v)) {
+                                                    setInstallmentCount(1);
+                                                    return;
+                                                }
+                                                setInstallmentCount(Math.min(60, Math.max(1, v)));
+                                            }}
+                                            className="w-full bg-ios-gray-6 dark:bg-ios-dark-fill rounded-xl px-3 py-2.5 text-sm text-ios-text dark:text-ios-dark-text tabular-nums focus:outline-none focus:ring-2 focus:ring-ios-blue/30"
+                                        />
+                                        {installmentPreviewParts && installmentPreviewParts.length > 0 && (
+                                            <div data-testid="quickadd-installment-preview" className="mt-2 rounded-xl bg-ios-blue/8 dark:bg-ios-blue/15 px-3 py-2">
+                                                <p className="text-xs font-semibold text-ios-blue tabular-nums">
+                                                    {installmentCount} תשלומים × <Money amount={installmentPreviewParts[0] ?? 0} signed={false} />
+                                                    {installmentPreviewParts.length > 1 && installmentPreviewParts[0] !== installmentPreviewParts[installmentPreviewParts.length - 1] && (
+                                                        <span> – <Money amount={installmentPreviewParts[installmentPreviewParts.length - 1] ?? 0} signed={false} /></span>
+                                                    )}
+                                                    {' '}= <Money amount={parseFloat(normalizeAmountInput(amount)) || 0} signed={false} /> סה״כ
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
                                 )}
                             </div>
 
@@ -648,91 +794,6 @@ export default function QuickAddSheet({ isOpen, onClose, initialData, categories
                                     <p className="text-xs text-ios-subtle dark:text-ios-dark-subtle mt-1">
                                         זוהי הוצאה מתוך סדרת תשלומים; בכל חודש מופיע חלק נפרד עם אותו מונה.
                                     </p>
-                                </div>
-                            )}
-
-                            {!initialData && (
-                                <div className="bg-ios-card dark:bg-ios-dark-card rounded-2xl shadow-card mb-4 p-4">
-                                    <div className="flex items-center gap-3 mb-2">
-                                        <div className="w-8 h-8 bg-ios-teal/10 rounded-lg flex items-center justify-center">
-                                            <span className="text-sm" aria-hidden="true">📅</span>
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-[15px] font-medium text-ios-text dark:text-ios-dark-text">תשלומים</p>
-                                            <p className="text-xs text-ios-subtle dark:text-ios-dark-subtle">
-                                                פריסה על מספר חודשים — בכל חודש יווצר תשלום בנפרד (למשל 2/5).
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <label className="block text-xs font-semibold text-ios-subtle dark:text-ios-dark-subtle uppercase tracking-wider mb-2">
-                                        מספר חודשים
-                                    </label>
-                                    <input
-                                        data-testid="quickadd-installments"
-                                        type="number"
-                                        inputMode="numeric"
-                                        min={1}
-                                        max={60}
-                                        value={installmentCount}
-                                        onChange={(e) => {
-                                            const v = parseInt(e.target.value, 10);
-                                            if (Number.isNaN(v)) {
-                                                setInstallmentCount(1);
-                                                return;
-                                            }
-                                            setInstallmentCount(Math.min(60, Math.max(1, v)));
-                                        }}
-                                        disabled={isRecurring}
-                                        className="w-full bg-ios-gray-6 dark:bg-ios-dark-fill rounded-xl px-3 py-2.5 text-sm text-ios-text dark:text-ios-dark-text focus:outline-none focus:ring-2 focus:ring-ios-blue/30 disabled:opacity-50"
-                                    />
-                                    {installmentPreviewParts && installmentPreviewParts.length > 0 && (
-                                        <div data-testid="quickadd-installment-preview" className="mt-2 rounded-xl bg-ios-blue/8 dark:bg-ios-blue/15 px-3 py-2">
-                                            <p className="text-xs font-semibold text-ios-blue tabular-nums">
-                                                {installmentCount} תשלומים × <Money amount={installmentPreviewParts[0] ?? 0} signed={false} />
-                                                {installmentPreviewParts.length > 1 && installmentPreviewParts[0] !== installmentPreviewParts[installmentPreviewParts.length - 1] && (
-                                                    <span> – <Money amount={installmentPreviewParts[installmentPreviewParts.length - 1] ?? 0} signed={false} /></span>
-                                                )}
-                                                {' '}= <Money amount={parseFloat(normalizeAmountInput(amount)) || 0} signed={false} /> סה״כ
-                                            </p>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Recurring Toggle */}
-                            <div className="bg-ios-card dark:bg-ios-dark-card rounded-2xl shadow-card mb-6 p-4 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 bg-ios-orange/10 rounded-lg flex items-center justify-center">
-                                        <span className="text-sm" aria-hidden="true">🔄</span>
-                                    </div>
-                                    <div>
-                                        <p className="text-[15px] font-medium text-ios-text dark:text-ios-dark-text">הוצאה קבועה</p>
-                                        <p className="text-xs text-ios-subtle dark:text-ios-dark-subtle">
-                                            {initialData ? 'עדכון ייצור/יבטל הוראת קבע' : 'יחזור כל חודש'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <LiquidToggle
-                                    testId="quickadd-recurring-toggle"
-                                    isOn={isRecurring}
-                                    onToggle={() => {
-                                        if (!isEditingInstallment) setIsRecurring(!isRecurring);
-                                    }}
-                                />
-                            </div>
-
-                            {shouldShowShortMonthPolicy && (
-                                <div className="bg-ios-card dark:bg-ios-dark-card rounded-2xl shadow-card mb-6 p-4">
-                                    <p className="text-xs font-semibold text-ios-subtle dark:text-ios-dark-subtle uppercase tracking-wider mb-2">חודש קצר</p>
-                                    <select
-                                        data-testid="quickadd-short-month-policy"
-                                        value={monthPolicy}
-                                        onChange={(e) => setMonthPolicy(e.target.value as RecurringMonthPolicy)}
-                                        className="w-full bg-ios-gray-6 dark:bg-ios-dark-fill border border-gray-200/50 dark:border-white/10 rounded-xl px-3 py-2.5 text-sm text-ios-text dark:text-ios-dark-text focus:outline-none focus:ring-2 focus:ring-ios-blue/30"
-                                    >
-                                        <option value="ROLL_TO_LAST_DAY">גלישה ליום האחרון בחודש</option>
-                                        <option value="SKIP_MONTH">דילוג על חודש חסר</option>
-                                    </select>
                                 </div>
                             )}
 

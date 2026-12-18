@@ -104,6 +104,7 @@ export async function getMonthlyStats(year: number, month: number) {
         monthPolicy: true,
         active: true,
         lastRun: true,
+        paidByUserId: true,
         account: {
           select: {
             id: true,

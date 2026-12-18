@@ -104,8 +104,8 @@ export async function getAccounts(): Promise<AccountSummary[]> {
     const userId = await requireUserId();
     await ensureUserBootstrap(userId);
     return unstable_cache(
-      async () =>
-        prisma.account.findMany({
+      async () => {
+        const rows = await prisma.account.findMany({
           where: {
             isArchived: false,
             members: { some: { userId } },
@@ -116,9 +116,22 @@ export async function getAccounts(): Promise<AccountSummary[]> {
             name: true,
             type: true,
             income: true,
+            members: {
+              orderBy: { createdAt: 'asc' },
+              select: { userId: true, user: { select: { name: true, email: true } } },
+            },
           },
-        }),
-      ['getAccounts', userId],
+        });
+        return rows.map(({ members, ...account }) => ({
+          ...account,
+          payers: members.map((m) => ({
+            userId: m.userId,
+            name: m.user.name?.trim() || m.user.email.split('@')[0] || m.user.email,
+            isMe: m.userId === userId,
+          })),
+        }));
+      },
+      ['getAccounts-v2', userId],
       { revalidate: 60, tags: [`lumiflow-accounts-${userId}`] },
     )();
   } catch {
