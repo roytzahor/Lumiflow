@@ -14,6 +14,12 @@ const dictionary: Record<string, CategoryDetectionResult> = {
     // Food & Groceries
     'סופר': { name: 'סופר', icon: '🛒' },
     'מכולת': { name: 'סופר', icon: '🛒' },
+    'שופרסל': { name: 'סופר', icon: '🛒' },
+    'רמי לוי': { name: 'סופר', icon: '🛒' },
+    'ויקטורי': { name: 'סופר', icon: '🛒' },
+    'יוחננוף': { name: 'סופר', icon: '🛒' },
+    'מגה בעיר': { name: 'סופר', icon: '🛒' },
+    'אושר עד': { name: 'סופר', icon: '🛒' },
     'אוכל': { name: 'אוכל', icon: '🍕' },
     'מסעדה': { name: 'אוכל', icon: '🍽️' },
     'וולט': { name: 'אוכל', icon: '🛵' },

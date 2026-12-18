@@ -8,6 +8,17 @@ Entry format: `## <date> — <title>` with **Mistake / Root cause / Rule**.
 
 ---
 
+## 2026-12-18 — Statement import hid a real IKEA charge as "already logged"
+- **Mistake:** `matchStatement` paired a card line with any logged expense within 2% / 4 days,
+  whatever its name. In the demo, IKEA ₪300 (installment 2 of 5) matched "קניית ציוד לבית" ₪306,
+  and the screen showed only a count, so the user could not see or undo it.
+- **Root cause:** Assumed amount + date were enough evidence. Different purchases often share a
+  round amount within a few days, and installment charges fell through to the plain-expense path.
+- **Rule:** A match is *strong* only with the same business name (or the same installment number).
+  Different names need ±₪1 and ≤2 days and are shown as "לבדיקה" for the user to confirm; an
+  installment line never matches a differently named plain expense. Always show which logged
+  expense each line matched.
+
 ## 2026-12-18 — Desktop-shell sidebar Quick Add click swallowed after `cy.go('back')`
 - **Mistake:** `desktop-shell.cy.ts` clicked `sidebar-add-button` right after `cy.go('back')` and a
   URL assertion. On PR #8 (statement import) the Quick Add modal never opened in CI.
