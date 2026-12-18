@@ -116,7 +116,7 @@ describe('matchStatement', () => {
       history: [],
       recurring: [],
     });
-    expect(results[0]).toMatchObject({ status: 'matched', transactionId: 't1' });
+    expect(results[0]).toMatchObject({ status: 'matched', transactionId: 't1', confidence: 'weak' });
     expect(results[1]).toMatchObject({ status: 'missing', suggestion: { kind: 'one-time' } });
   });
 
@@ -201,6 +201,76 @@ describe('matchStatement', () => {
       recurring: [],
     });
     expect(result.status === 'missing' && result.suggestion.category).toBe('חשבונות');
+  });
+});
+
+describe('matchStatement confidence', () => {
+  it('marks a match strong when the business name is the same', () => {
+    const [result] = matchStatement({
+      lines: [line({ date: '2026-12-01', description: 'שופרסל דיל', amount: 250.4 })],
+      transactions: [tx({ id: 't1', date: '2026-12-03', amount: 248, description: 'שופרסל' })],
+      history: [],
+      recurring: [],
+    });
+    expect(result).toMatchObject({
+      status: 'matched',
+      confidence: 'strong',
+      matchedTransaction: { description: 'שופרסל', amount: 248 },
+    });
+  });
+
+  it('does not hide an installment behind a different expense with a similar amount (IKEA bug)', () => {
+    const [result] = matchStatement({
+      lines: [line({ date: '2026-12-02', description: 'IKEA', amount: 300, installment: { number: 2, total: 5 } })],
+      transactions: [tx({ id: 't1', date: '2026-12-03', amount: 306, description: 'קניית ציוד לבית' })],
+      history: [],
+      recurring: [],
+    });
+    expect(result.status).toBe('missing');
+  });
+
+  it('needs a near-exact amount and date when names differ', () => {
+    const results = matchStatement({
+      lines: [
+        line({ date: '2026-12-02', description: 'IKEA', amount: 300 }),
+        line({ date: '2026-12-02', description: 'ארומה', amount: 30 }),
+      ],
+      transactions: [
+        tx({ id: 't1', date: '2026-12-03', amount: 306, description: 'קניית ציוד לבית' }),
+        tx({ id: 't2', date: '2026-12-02', amount: 30, description: 'קפה' }),
+      ],
+      history: [],
+      recurring: [],
+    });
+    expect(results[0].status).toBe('missing');
+    expect(results[1]).toMatchObject({ status: 'matched', transactionId: 't2', confidence: 'weak' });
+  });
+
+  it('prefers the same-name expense over a closer-dated different one', () => {
+    const [result] = matchStatement({
+      lines: [line({ date: '2026-12-02', description: 'IKEA', amount: 300 })],
+      transactions: [
+        tx({ id: 'other', date: '2026-12-02', amount: 300, description: 'מתנה' }),
+        tx({ id: 'ikea', date: '2026-12-05', amount: 300, description: 'איקאה IKEA' }),
+      ],
+      history: [],
+      recurring: [],
+    });
+    expect(result).toMatchObject({ transactionId: 'ikea', confidence: 'strong' });
+  });
+
+  it('treats a differently named recurring rule as a weak match only when amount and day agree', () => {
+    const results = matchStatement({
+      lines: [
+        line({ date: '2026-12-10', description: 'פרטנר', amount: 99 }),
+        line({ date: '2026-12-20', description: 'גן', amount: 99 }),
+      ],
+      transactions: [],
+      history: [],
+      recurring: [{ id: 'r1', amount: 99, dayOfMonth: 10, description: 'טלפון', startDate: '2026-01-10' }],
+    });
+    expect(results[0]).toMatchObject({ status: 'covered-by-recurring', confidence: 'weak' });
+    expect(results[1].status).toBe('missing');
   });
 });
 
