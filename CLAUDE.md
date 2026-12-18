@@ -7,14 +7,20 @@ surface should read like a polished native iOS screen, not a generic web dashboa
 
 ---
 
-## Agentic Behavior & Fable 5 Autonomy Rules
+## How to work in this repo
 
-1. **Context Mapping (Repomix):** Before starting any major refactor, architectural change, or cross-file feature implementation, you MUST run `repomix` via the terminal to generate a holistic view of the codebase. Do not guess the architecture.
-2. **Self-Correction & Learning (LESSONS.md):** You must maintain and consult a `LESSONS.md` file in the root directory. If a test fails, a build breaks, or an architectural assumption is proven wrong, stop immediately. Document the mistake, the root cause, and the strict rule to prevent it in `LESSONS.md` before attempting a fix. Always read `LESSONS.md` at the beginning of your session.
-3. **Plan First:** For complex tasks, use `Plan Mode` first to outline the component relationships and data flow before generating code.
-4. **Safety Boundaries:** When refactoring, NEVER bypass `requireUserId` or `assertUserHasAccount`. Ensure the shared-expense attribution math (AccountContributionPlan) remains intact and strictly tested.
-5. **Token Efficiency & Atomic Execution:** You must act strictly as a token-efficient agent. DO NOT try to implement multiple features or refactor multiple domains in a single massive loop. 
-6. **Task Isolation:** Break down your plan into small, isolated tasks (e.g., "Refactor X", then "Implement Y"). Complete one task, verify it works, commit the change if requested, and then proactively advise me to run `/compact` or `/clear` to reset your active context before you move to the next domain.
+1. **Map before big changes.** Before a cross-file refactor or architectural change, read the
+   Architecture Map below and grep the affected modules (include dynamic `import(...)` sites, see
+   LESSONS.md). `npx repomix` is optional if you want a single-file snapshot.
+2. **Learn from mistakes.** Read `LESSONS.md` at the start of non-trivial work. When a test fails,
+   a build breaks, or an assumption turns out wrong, add an entry there (Mistake / Root cause /
+   Rule) before fixing it.
+3. **Plan complex work first.** Outline component relationships and data flow before writing code.
+4. **Keep authz intact.** Refactors keep `requireUserId` and `assertUserHasAccount` on every
+   mutation path, and keep the shared-expense attribution math (`AccountContributionPlan`,
+   `lib/contribution-ratios.ts`) covered by its unit tests.
+5. **Small, isolated steps.** One domain per task: finish it, verify it (lint, typecheck, unit
+   tests), commit, then move on. Suggest `/compact` or `/clear` between unrelated domains.
 
 ---
 
@@ -44,7 +50,7 @@ app/
   actions/insights-analysis.ts
   api/auth/ api/cron/recurring/   # NextAuth handler + recurring-transaction cron
 components/                 # all UI (client components, "use client")
-  ui/                       # primitives (LiquidToggle, LockedTeaser, Money)
+  ui/                       # primitives (LiquidToggle, LockedTeaser, Money, SegmentedControl)
   DesktopSidebar.tsx        # RTL sidebar shown at lg+ breakpoint
   AppNav.tsx                # wraps DesktopSidebar + BottomNav (layout root)
 lib/                        # business logic, pure utils, types
@@ -58,13 +64,13 @@ lib/                        # business logic, pure utils, types
   category-dictionary.ts   # Hebrew/English → category auto-detection
   formatters.ts date-only.ts month-bounds.ts types.ts
 hooks/                      # useHaptic, use-haptics
-prisma/schema.prisma        # 14 models, 4 enums
+prisma/schema.prisma        # 12 models, 4 enums
 ```
 
 **Data flow:** RSC `page.tsx` → server data loader in `lib/server/` (or `app/actions/`) →
 client `*View`/`Dashboard` component → dynamic-imported sheets/cards. Mutations go through Server
-Actions in `app/actions/`, which call `requireUserId` / `assertUserHasAccount` for authz, then
-`refreshAllViews()` to revalidate.
+Actions in `app/actions/`, which call `requireUserId` (`lib/server-user.ts`) and
+`assertUserHasAccount` (`app/actions/_shared.ts`) for authz, then `refreshAllViews()` to revalidate.
 
 **Domain model (Prisma):** `User`, `Account` (PRIVATE | SHARED) + `AccountMember` (roles),
 `Transaction` (+ installments), `RecurringTransaction` (short-month policy), `IncomeEntry`,
@@ -79,20 +85,17 @@ attribution %), `Category`, `AccountInvite`.
 - Business logic lives in `lib/` (unit-testable, no React). UI lives in `components/`. Don't mix.
 - Server-only code goes in `lib/server/` or files that import `prisma`; never import `prisma` into a client component.
 - Every mutation is a Server Action that (1) resolves the user via `requireUserId`, (2) authorizes the account via `assertUserHasAccount`, (3) writes, (4) calls `refreshAllViews()`.
-- Money is integer ILS; render exclusively through `formatIlsAmount()` (lib/formatters.ts) or `<Money />`. Never hand-format `₪`.
+- Money is ILS, stored as Prisma `Float`; render it only through `formatIlsAmount()` (lib/formatters.ts) or `<Money />`. Never hand-format `₪`.
 - Dates are UTC-safe — use `lib/date-only.ts` / `lib/month-bounds.ts`, never `new Date()` math in components.
 - Icons: `lucide-react` only.
 
 ---
 
-## Design System (iOS feel — non-negotiable)
-- **Color tokens** (tailwind.config.ts): `ios-bg/card/fill`, semantic `ios-blue/green/red/orange/indigo/teal/purple`, `ios-gray-1…6`, dark variants `ios-dark-bg/card/fill/text/subtle`. Use tokens, never raw hex in JSX.
-- **Surfaces:** `rounded-3xl` cards → `rounded-2xl`/`rounded-xl` inner tiles → `rounded-lg` (concentric radius: outer = inner + padding).
-- **Elevation:** use `shadow-card` / `shadow-elevated` / `shadow-sheet`, not hard borders.
-- **Type:** font is `Assistant` (Hebrew+Latin). Root applies `antialiased`. Use `tabular-nums` on every dynamic number, `text-balance` on headings, `text-pretty` on multi-line body copy.
-- **Motion:** `framer-motion` springs with **`bounce: 0`**; respect `useReducedMotion`. Press feedback is `active:scale-[0.96]`. **Never `transition-all`** — list exact properties. `AnimatePresence` uses `initial={false}` for default-state elements.
-- **Touch:** interactive targets ≥ 44×44px. `pt-safe`/`pb-safe` for notches.
-- **RTL:** UI is `dir="rtl"`, Hebrew copy. Use logical properties (`ps-`/`pe-`, `start`/`end`), never `left`/`right`.
+## Design System (iOS feel)
+The full rules (tokens, radii, motion, touch, RTL) load automatically from
+`.claude/rules/ios-design.md` when you work on `components/` or `app/` UI files. Short version:
+use `ios-*` color tokens, `framer-motion` springs with `bounce: 0`, no `transition-all`, ≥44px
+touch targets, and logical RTL properties (`ps-`/`pe-`, `start`/`end`).
 
 ---
 
@@ -144,3 +147,10 @@ attribution %), `Category`, `AccountInvite`.
 ## Lessons
 
 Read `LESSONS.md` (root) and `.claude/lessons.md` before non-trivial work. Append a one-liner to `.claude/lessons.md` on any correction; write full post-mortems to root `LESSONS.md`.
+
+## Claude Code skills and rules in this repo
+- `.claude/rules/ios-design.md` — design system, loads for UI files.
+- `.claude/rules/server-actions.md` — the mutation checklist, loads for `app/actions/**`.
+- `.claude/skills/vercel-react-best-practices` — Vercel's React/Next.js performance rules.
+- `.claude/skills/web-design-guidelines` — UI/accessibility review (`/web-design-guidelines <files>`).
+- Installed with `npx skills add` and pinned in `skills-lock.json`; update with `npx skills update -p`.
