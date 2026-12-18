@@ -139,29 +139,66 @@ async function seedTransactions(user, privateAccount, sharedAccount) {
   }
 }
 
-async function seedRecurring(user, privateAccount, sharedAccount) {
+function occurrenceOn(year, month, dayOfMonth) {
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(dayOfMonth, lastDay), 0, 0, 0, 0));
+}
+
+/**
+ * Creates the recurring bills plus the occurrences the cron would already have posted since
+ * `start`, so "between us" and History include them. `partner` (demo couple only) pays the rent.
+ */
+async function seedRecurring(user, privateAccount, sharedAccount, partner = null) {
   const start = utcDate(45);
+  const now = new Date();
   const recurring = [
-    { accountId: sharedAccount.id, amount: 5200, category: 'דיור', description: '[DEMO] שכירות', dayOfMonth: 1 },
-    { accountId: sharedAccount.id, amount: 430, category: 'חשבונות', description: '[DEMO] חשמל ומים', dayOfMonth: 12 },
-    { accountId: privateAccount.id, amount: 59, category: 'בילויים', description: '[DEMO] סטרימינג', dayOfMonth: 18 },
+    { accountId: sharedAccount.id, amount: 5200, category: 'דיור', description: '[DEMO] שכירות', dayOfMonth: 1, paidBy: partner ?? user },
+    { accountId: sharedAccount.id, amount: 430, category: 'חשבונות', description: '[DEMO] חשמל ומים', dayOfMonth: 12, paidBy: user },
+    { accountId: privateAccount.id, amount: 59, category: 'בילויים', description: '[DEMO] סטרימינג', dayOfMonth: 18, paidBy: user },
   ];
 
   for (const item of recurring) {
-    const nextRun = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, item.dayOfMonth, 0, 0, 0, 0));
-    await prisma.recurringTransaction.create({
+    const pastRuns = [];
+    let year = start.getUTCFullYear();
+    let month = start.getUTCMonth();
+    let run = occurrenceOn(year, month, item.dayOfMonth);
+    while (run <= now) {
+      if (run >= start) pastRuns.push(run);
+      month += 1;
+      if (month > 11) { month = 0; year += 1; }
+      run = occurrenceOn(year, month, item.dayOfMonth);
+    }
+
+    const created = await prisma.recurringTransaction.create({
       data: {
         amount: item.amount,
         category: item.category,
         description: item.description,
         accountId: item.accountId,
+        paidByUserId: item.paidBy.id,
         startDate: start,
-        nextRun,
+        nextRun: run,
+        lastRun: pastRuns.at(-1) ?? null,
         dayOfMonth: item.dayOfMonth,
         monthPolicy: 'ROLL_TO_LAST_DAY',
         active: true,
       },
     });
+
+    for (const date of pastRuns) {
+      await prisma.transaction.create({
+        data: {
+          amount: item.amount,
+          category: item.category,
+          description: item.description,
+          date,
+          accountId: item.accountId,
+          recurringTransactionId: created.id,
+          paidByUserId: item.paidBy.id,
+          attributedToUserId: item.paidBy.id,
+        },
+      });
+    }
   }
 }
 
@@ -202,9 +239,11 @@ async function seedDemoCouple() {
   const [demo, partner] = await Promise.all(DEMO_USERS.map(upsertDemoUser));
   const { privateAccount, sharedAccount } = await ensureBaseData(demo);
   await clearPreviousDemo([privateAccount.id, sharedAccount.id]);
-  await seedTransactions(demo, privateAccount, sharedAccount);
-  await seedRecurring(demo, privateAccount, sharedAccount);
+  // Start "between us" from a clean slate: drop settle-ups made while clicking around.
+  await prisma.settlement.deleteMany({ where: { accountId: sharedAccount.id } });
   await linkPartner(partner, sharedAccount);
+  await seedTransactions(demo, privateAccount, sharedAccount);
+  await seedRecurring(demo, privateAccount, sharedAccount, partner);
   // The partner also gets a private account of their own (no demo spending in it).
   // ensureBaseData reuses the shared account linked above and sets a default plan,
   // so the partner's own monthly contribution is written after it.
